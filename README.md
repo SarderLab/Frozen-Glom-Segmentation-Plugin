@@ -18,6 +18,7 @@ Updated domain-adaptive segmentation model
 ### predict_semi.py runs the predictions
 ### Runs based on yaml experiment file listed in the command line in the s_run.sh file
 ### yaml experiment file lists directory where slide files should be located 
+### 'data_root' and 'data_list' should point to directory
 ### 'predictions' > 'output_fm' controls output type 
 #### options = '.tif' or '.xml', with '.xml' being best for glom outputs
 ### 'confidence_threshold' controls the threshold softmax output for foreground pixels
