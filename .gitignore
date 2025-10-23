@@ -1,0 +1,8 @@
+.vscode/
+
+singularity/
+
+GlomSegmentation/DigitAb_DA/imas/__pycache__/
+
+*.pyc
+*.out
