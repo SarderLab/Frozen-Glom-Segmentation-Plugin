@@ -9,12 +9,11 @@ import itertools
 from scipy.ndimage.morphology import binary_fill_holes
 from skimage.color import rgb2hsv
 from skimage.filters import gaussian
+from czifile import CziFile
 from .xml_to_mask_6 import xml_to_mask
 import lxml.etree as ET
 import time
 import torch
-import cProfile
-
 
 #
 def write_minmax_to_xml(xml_path, tree=None, time_buffer=10, get_absolute_max=False):
@@ -169,7 +168,7 @@ def crop_output(maskpart,cropped_indices,index,dim_x,dim_y,region_size,bordercro
 
     return maskpart,(dyS,dyE,dxS,dxE)
 
-def get_wsi_patch_pred(file_path,downsample,y_start,x_start,patch_size):
+def get_wsi_patch_pred(file_path, downsample, y_start, x_start, patch_size):
     downsample = random.choice(downsample)
     wsi=openslide.OpenSlide(file_path)
 
@@ -184,7 +183,6 @@ def get_wsi_patch_pred(file_path,downsample,y_start,x_start,patch_size):
         region = region.resize((patch_size,patch_size),resample=1)
 
     region = np.array(region)[:,:,:3]
-    # region = Image.fromarray(region)
 
     return region,x_start,y_start,patch_width,patch_size
 
@@ -707,7 +705,7 @@ def check_condition(combination,binary,offsetx,offsety,dim_x,dim_y,region_size,r
     return check
 
 
-def get_num_patches_pred(file_path,cfg,all_cfg):
+def get_num_patches_pred(file_path, cfg, all_cfg):
     file_open = open(file_path,'r')
     lines = file_open.readlines()
     wsi = lines[0]
@@ -771,9 +769,6 @@ def get_num_patches_pred(file_path,cfg,all_cfg):
             binary_save = 255*np.uint8(binary)
             binary_save = Image.fromarray(binary_save)
             binary_save.save(wsi[:-4]+'_MASK_imas.png')
-
-
-
 
     combos = create_and_filter_combinations(index_x,index_y,thumbIm,offsetx,offsety,dim_x,dim_y,region_size,resRatio,all_cfg)
     n_sup = len(combos)

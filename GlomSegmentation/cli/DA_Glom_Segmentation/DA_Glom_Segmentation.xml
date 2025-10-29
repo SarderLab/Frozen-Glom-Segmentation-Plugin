@@ -12,12 +12,19 @@
     <label>IO</label>
     <description>Input/output parameters.</description>
     <image reference="_girder_id_">
-      <name>input_file</name>
+      <name>input_image</name>
       <label>Input Image</label>
-      <description>input filename </description>
+      <description>Input whole slide image file</description>
       <channel>input</channel>
       <index>0</index>
     </image>
+    <file>
+      <name>model_file</name>
+      <label>Model File</label>
+      <description>File containing the trained model weights and state</description>
+      <channel>input</channel>
+      <index>1</index>
+    </file>
   </parameters>
   <parameters advanced="true">
     <label>Girder API URL and Key</label>

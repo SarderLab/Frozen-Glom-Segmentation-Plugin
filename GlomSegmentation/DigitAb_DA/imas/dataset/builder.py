@@ -59,7 +59,7 @@ def get_loader(cfg, epoch,seed=0):
         train_loader_sup, train_loader_unsup = build_wsi_semi_loader(
             "train",cfg,epoch,seed=seed
         )
-        val_loader = build_wsi_loader("val",cfg)
+        val_loader = build_wsi_loader("val", cfg)
         # pred_loader = build_wsi_pred_loader("pred",cfg)
         logger.info("Get loader Done...")
         return train_loader_sup,train_loader_unsup,val_loader#,pred_loader

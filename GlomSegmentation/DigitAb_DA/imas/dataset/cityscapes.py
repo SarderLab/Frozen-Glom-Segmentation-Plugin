@@ -78,7 +78,6 @@ class city_dset(BaseDataset):
 
         if self.transform_strong is None:
             image, label = self.transform_weak(image, label)
-            # print(image.shape, label.shape)
             image, label = self.trf_normalize(image, label)
             if not self.flag_semi:
                 return index, image, label
@@ -91,14 +90,9 @@ class city_dset(BaseDataset):
             # apply augmentation
             image_weak, label = self.transform_weak(image, label)
             image_strong = self.transform_strong(image_weak, modifer)
-            # print("="*100)
-            # print(index, image_weak.size, image_strong.size, label.size)
-            # print("="*100)
 
             image_weak, label = self.trf_normalize(image_weak, label)
             image_strong, _ = self.trf_normalize(image_strong, label)
-            
-            # print(index, image_weak.shape, image_strong.shape,label.shape)
 
             return index, image_weak, image_strong, label
 

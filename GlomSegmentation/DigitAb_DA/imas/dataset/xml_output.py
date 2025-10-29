@@ -34,7 +34,7 @@ def xml_suey(wsiMask, dirs, classNum, downsample,glob_offset):
             Annotations = xml_add_region(Annotations=Annotations, pointList=pointList, annotationID=value)
 
     # save xml
-    xml_save(Annotations=Annotations, filename=dirs.split('_prediction.tif')[0]+'.xml')
+    xml_save(Annotations=Annotations, filename=dirs)
 
 def get_contour_points(mask, downsample,value, offset={'X': 0,'Y': 0}):
     # returns a dict pointList with point 'X' and 'Y' values

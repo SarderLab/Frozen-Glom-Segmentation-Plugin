@@ -5,6 +5,7 @@ import os.path
 import random
 import pickle
 import cProfile
+import logging
 # from .hardness import HardnessWrite
 
 import numpy as np
@@ -67,12 +68,10 @@ class ip_set_pred(BaseDataset):
             num_repeat = math.ceil(n_sup / len(self.list_sample))
             self.list_sample = self.list_sample * num_repeat
             self.list_sample_new = random.sample(self.list_sample, n_sup)
-            # print(self.list_sample_new)
             # exit()
         else:
             self.list_sample_new = self.list_sample
 
-        # print(len(self.list_sample))
         # # ADD: shuffle the image list ===> not neccesary, random.sample also shuffle it.
         # if split == "train":
         #     np.random.shuffle(self.list_sample)
@@ -189,12 +188,10 @@ class ip_set(BaseDataset):
             # if self.transform_weak is not None:
             image, label = self.transform_weak(image, label)
             image = np.asarray(image)
-            # print(image.shape, label.shape)
 
             center = random.sample(range(self.h_mask_size+1,
                                      self.region_size - self.h_mask_size-1), 2)
 
-            # print(f'Center no strong! {center}')
 
             masked_area = np.copy(image[center[0] - self.h_mask_size:
                                   center[0] + self.h_mask_size,
@@ -231,7 +228,6 @@ class ip_set(BaseDataset):
             center = random.sample(range(self.h_mask_size+1,
                                      self.region_size - self.h_mask_size-1), 2)
 
-            # print(f'Center strong! {center}')
 
             image_strong = np.asarray(image_strong)
             image_strong = image_strong.copy()
@@ -279,7 +275,6 @@ class ip_set(BaseDataset):
             image_strong_masked,_ =self.trf_normalize(image_strong_masked,label)
             image_weak_masked,_ = self.trf_normalize(image_weak_masked,label)
 
-            # print(index, image_weak.shape, image_strong.shape,label.shape)
             if not self.flag_semi:
                 if np.random.rand() < 0.5:
                     return index,image_strong_masked,image_strong,center
@@ -458,7 +453,6 @@ def build_ip_semi_loader(split, all_cfg, epoch,seed=0):
     else:
         hardness_path = None
 
-    # print(cfg["data_list"])
     n_classes = all_cfg["net"]["num_classes"]
     region_size = cfg["region_size"]
 
@@ -467,7 +461,6 @@ def build_ip_semi_loader(split, all_cfg, epoch,seed=0):
     sample_sup = DistributedSampler(dset)
 
     data_list_unsup = cfg["data_list"].replace("labeled.txt", "unlabeled.txt")
-    # print(data_list_unsup)
     # exit()
     dset_unsup = ip_set(cfg["data_root"], data_list_unsup, trs_form_weak, cfg["downsample"],trs_form_strong,
                             seed, n_sup, split,

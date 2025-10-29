@@ -5,6 +5,7 @@ import os.path
 import random
 import pickle
 import cProfile
+import logging
 # from .hardness import HardnessWrite
 
 import numpy as np
@@ -19,19 +20,21 @@ from . import augmentations as img_trsform
 from .base import BaseDataset, BaseDatasetPred
 from .image_utils import *
 
+logger = logging.getLogger("global")
+
 # https://pytorch.org/docs/stable/notes/randomness.html
 def seed_worker_random(epoch):
-    cur_seed = np.random.get_state()[1][0]
+    cur_seed = int(np.random.get_state()[1][0])
     # cur_seed += worker_id
     # rand_seed = np.random.randint(0,100000)
     np.random.seed(epoch)#cur_seed
     random.seed(epoch)#cur_seed
 
 def seed_worker(worker_id):
-    cur_seed = np.random.get_state()[1][0]
+    cur_seed = int(np.random.get_state()[1][0])
     cur_seed += worker_id
-    np.random.seed(cur_seed)#cur_seed
-    random.seed(cur_seed)#cur_seed
+    np.random.seed(cur_seed) #cur_seed
+    random.seed(cur_seed) #cur_seed
 
 def seed_worker_constant(rand_int):
     np.random.seed(rand_int)
@@ -67,15 +70,8 @@ class wsi_set_pred(BaseDataset):
             num_repeat = math.ceil(n_sup / len(self.list_sample))
             self.list_sample = self.list_sample * num_repeat
             self.list_sample_new = random.sample(self.list_sample, n_sup)
-            # print(self.list_sample_new)
-            # exit()
         else:
             self.list_sample_new = self.list_sample
-
-        # print(len(self.list_sample))
-        # # ADD: shuffle the image list ===> not neccesary, random.sample also shuffle it.
-        # if split == "train":
-        #     np.random.shuffle(self.list_sample)
 
     @staticmethod
     def _get_to_tensor_and_normalize(mean, std):
@@ -100,7 +96,7 @@ class wsi_set_pred(BaseDataset):
         label_path = os.path.join(self.data_root, self.list_sample_new[index][1])
 
 
-        image,x_start,y_start,patch_width,patch_size = get_wsi_patch_pred(image_path,[1],self.combos[index][1],self.combos[index][0],self.region_size)
+        image, x_start, y_start, patch_width, patch_size = get_wsi_patch_pred(image_path,[1],self.combos[index][1],self.combos[index][0],self.region_size)
         label = np.zeros((self.region_size,self.region_size))
         label = label.astype(np.uint8)
 
@@ -189,7 +185,6 @@ class wsi_set(BaseDataset):
         if self.transform_strong is None:
             # if self.transform_weak is not None:
             image, label = self.transform_weak(image, label)
-            # print(image.shape, label.shape)
             image, label = self.trf_normalize(image, label)
 
             if not self.flag_semi:
@@ -206,14 +201,10 @@ class wsi_set(BaseDataset):
             image_weak, label = self.transform_weak(image, label)
 
             image_strong = self.transform_strong(image_weak, modifer)
-            # print("="*100)
-            # print(index, image_weak.size, image_strong.size, label.size)
-            # print("="*100)
 
             image_weak, label = self.trf_normalize(image_weak, label)
             image_strong, _ = self.trf_normalize(image_strong, label)
 
-            # print(index, image_weak.shape, image_strong.shape,label.shape)
             if not self.flag_semi:
                 if np.random.rand() < 0.5:
                     return index,image_strong,label
@@ -330,18 +321,18 @@ def build_wsi_pred_loader(split,all_cfg,seed=0):
     mean, std = cfg["mean"], cfg["std"]
 
     trs_form_weak = build_basic_transfrom(cfg, split=split, mean=mean)
-    data_list_pred = cfg["train"]["data_list"].replace("labeled.txt", "pred_temp.txt")
+    data_list_pred = cfg["train"]["data_list"]
 
-    n_sup,combos = get_num_patches_pred(data_list_pred,cfg,all_cfg)
+    n_sup,combos = get_num_patches_pred(data_list_pred, cfg, all_cfg)
 
-    print('\n---')
-    print(n_sup)
-    print('---')
+    logger.info(f"Number of prediction patches: {n_sup}")
 
     data_root = cfg["train"]["data_root"]
 
-    dset = wsi_set_pred(data_root, data_list_pred, None,combos,cfg["region_size"], [1],None,
+    dset = wsi_set_pred(data_root, data_list_pred, None, combos, cfg["region_size"], [1],None,
                     seed, n_sup, split=split, mean=mean, std=std)
+    
+    logger.info(f"Prediction dataset length: {len(dset)}")
 
     sample = DistributedSampler(dset)
     loader = DataLoader(
@@ -354,6 +345,9 @@ def build_wsi_pred_loader(split,all_cfg,seed=0):
         drop_last=False,
         worker_init_fn=seed_worker,
     )
+
+    logger.info(f"Number of batches in prediction loader: {len(loader)}")
+
     return loader
 
 
@@ -392,7 +386,6 @@ def build_wsi_semi_loader(split, all_cfg, epoch,seed=0):
     else:
         hardness_path = None
 
-    # print(cfg["data_list"])
     n_classes = all_cfg["net"]["num_classes"]
     region_size = cfg["region_size"]
 
@@ -401,8 +394,6 @@ def build_wsi_semi_loader(split, all_cfg, epoch,seed=0):
     sample_sup = DistributedSampler(dset)
 
     data_list_unsup = cfg["data_list"].replace("labeled.txt", "unlabeled.txt")
-    # print(data_list_unsup)
-    # exit()
     dset_unsup = wsi_set(cfg["data_root"], data_list_unsup, trs_form_weak, cfg["downsample"],None,
                             seed, n_sup, split,
                             flag_hardness=flag_hardness,

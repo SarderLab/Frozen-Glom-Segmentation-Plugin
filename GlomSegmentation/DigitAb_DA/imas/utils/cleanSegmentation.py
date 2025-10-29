@@ -256,7 +256,7 @@ def cleanPostProc(mask):
 
     mask = mask[0,:,:]
 
-    mask_ws = mask>0#split_nuclei_functional(mask>0)
+    mask_ws = mask>0 #split_nuclei_functional(mask>0)
 
     # return mask_ws
 

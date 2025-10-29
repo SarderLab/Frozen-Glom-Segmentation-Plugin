@@ -1,11 +1,9 @@
-# # # # # # # # # # # # # ##
-# 1. datasets#
-# # # # # # # # # # # # # #
-dataset: # Required.
+# 1. datasets
+dataset:
   type: wsi_semi
   train:
-    data_root: /blue/pinaki.sarder/nlucarelli/iMAS/FULL_INJ_RT/
-    data_list: /blue/pinaki.sarder/nlucarelli/iMAS/FULL_INJ_RT/labeled.txt
+    data_root: /orange/pinaki.sarder/anish.tatke/iMAS/Test_pred/
+    data_list: /orange/pinaki.sarder/anish.tatke/iMAS/Test_pred/pred.txt
     batch_size: 8
     flip: True
     rand_resize: False
@@ -28,13 +26,13 @@ dataset: # Required.
       type: rand
       size: [769, 769]
   val:
-    data_root: /blue/pinaki.sarder/nlucarelli/iMAS/FULL_INJ_RT/
-    data_list: /blue/pinaki.sarder/nlucarelli/iMAS/FULL_INJ_RT/val.txt
+    data_root: /orange/pinaki.sarder/anish.tatke/iMAS/Test_pred/
+    data_list: /orange/pinaki.sarder/anish.tatke/iMAS/Test_pred/pred.txt
     batch_size: 4
     n_steps: 100
     crop:
       type: rand
-      size: [769, 769] # crop image with HxW size (n_sup below this)
+      size: [769, 769]
   workers: 1
   mean: [0.485, 0.456, 0.406]
   std: [0.229, 0.224, 0.225]
@@ -42,18 +40,14 @@ dataset: # Required.
   region_size: 769
   step_size: 512
 
-# # # # # # # # # # # # # #
-# 2. training params
-# # # # # # # # # # # # # #
-trainer: # Required.
+trainer:
   epochs: 400
   n_steps: 50
   sup_only_epoch: 400
   optimizer:
     type: adam
     kwargs:
-      lr: 0.000214 # 4GPUs .000214
-      # momentum: 0.9
+      lr: 0.000214 
       weight_decay: 0.0001
   lr_scheduler:
     mode: poly
@@ -61,45 +55,33 @@ trainer: # Required.
       targetlr: 0.0001
       power: 0.9
       milestones: [30,60]
-  # # # # # # # # # # # # # #
-  # unsupervised loss
-  # # # # # # # # # # # # # #
+
   unsupervised:
-    flag_ema_pseudo: True  # Use teacher-student setup?
-    threshold: 0.7  # ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ params1: 0.7, 0.75, 0.8, 0.85, 0.9, 0.95
+    flag_ema_pseudo: True
+    threshold: 0.7
     use_cutmix: False
     use_cutmix_beta: False
     use_cutmix_range: [0.1, 0.9]
     use_cutmix_trigger_prob: 0.0
-    loss_weight: 1.0  #3.0 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ params2: 0.7, 1.0, 1.5, 2.0, 3.0, 4.0
+    loss_weight: 1.0
 
-# # # # # # # # # # # # # #
-# 3. output files, and loss
-# # # # # # # # # # # # # #
+
 saver:
   snapshot_dir: checkpoints
   pretrain: ''
   use_tb: False
   auto_resume: True
 
-#Options + kwargs
-#ohem: min_kept, thresh, use_weight, aux_loss uncommented
-#recall: alpha (loss weight), aux loss commented out
-#df: gamma, aux loss commented out
+# Options + kwargs
 criterion:
   type: ohem
   kwargs:
-    # alpha: 2.0
-    # gamma: 0.1
     min_kept: 100000
     thresh: 0.7
     use_weight: False
-    # smooth: 0.1
+
 adversarial:
   type: True
-
-vit:
-    type: False
 
 predictions:
   n_calls: 2
@@ -107,36 +89,29 @@ predictions:
   high_confidence: True
   confidence_threshold: 0.6
   rm_background: True
-  output_fm: 'tif'
-# # # # # # # # # # # # # #
+  output_fm: 'xml'
+
 # 4. models
-# # # # # # # # # # # # # #
-net: # Required.
-  num_classes: 12 #Foreground + background
+net:
+  num_classes: 2
   sync_bn: False
   ema_decay: 0.996
-  lambda: 1.15 #1.15
+  lambda: 1.15
   aux_loss:
     aux_plane: 1024
     loss_weight: 0.4
   encoder:
-    # type: imas.models.resnet.resnet101
-    # pretrain: ./pretrained/resnet101.pth
     type: imas.models.resnet.resnet50
-    pretrain: /blue/pinaki.sarder/nlucarelli/iMAS/models/resnet50.pth
     kwargs:
       multi_grid: True
-      # multi_grid: False
       zero_init_residual: True
       fpn: True
       att: False
-      # replace_stride_with_dilation: [False, True, True]  #layer0...1 is fixed, layer2...4
-      replace_stride_with_dilation: [False, False, True]  #layer0...1 is fixed, layer2...4
+      replace_stride_with_dilation: [False, False, True]
   decoder:
     type: imas.models.decoder.dec_deeplabv3_plus
     kwargs:
       rep_head: False
       inner_planes: 256
-      low_conv_planes: 256 # 256
-      # dilations: [12, 24, 36]
+      low_conv_planes: 256
       dilations: [6, 12, 18]

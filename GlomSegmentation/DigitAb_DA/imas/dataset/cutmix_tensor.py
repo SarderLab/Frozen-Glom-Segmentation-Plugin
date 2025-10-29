@@ -24,16 +24,11 @@ def rand_bbox(size, lam=None):
     cy = np.random.randint(size=[B, ], low=int(H/8), high=H)
     
     
-#     print(cx,"\n", cy, "\n", cx - cut_w // 2)
     bbx1 = np.clip(cx - cut_w // 2, 0, W)
     bby1 = np.clip(cy - cut_h // 2, 0, H)
 
     bbx2 = np.clip(cx + cut_w // 2, 0, W)
     bby2 = np.clip(cy + cut_h // 2, 0, H)
-    
-#     print("="*20)
-#     print(cut_w, cut_h)
-#     print([(x,y) for x,y in zip(bbx2-bbx1, bby2-bby1)])
 
     return bbx1, bby1, bbx2, bby2
 
@@ -57,16 +52,11 @@ def rand_bbox_by_v(size, v=0.2):
     cx = np.random.randint(size=[B, ], low=int(W/16), high=W)
     cy = np.random.randint(size=[B, ], low=int(H/16), high=H)
     
-#     print(cx,"\n", cy, "\n", cx - cut_w // 2)
     bbx1 = np.clip(cx - cut_w // 2, 0, W)
     bby1 = np.clip(cy - cut_h // 2, 0, H)
 
     bbx2 = np.clip(cx + cut_w // 2, 0, W)
     bby2 = np.clip(cy + cut_h // 2, 0, H)
-    
-#     print("="*20)
-#     print(cut_w, cut_h)
-#     print([(x,y) for x,y in zip(bbx2-bbx1, bby2-bby1)])
 
     return bbx1, bby1, bbx2, bby2
 
@@ -81,7 +71,6 @@ def cut_mix(unlabeled_image, unlabeled_mask, unlabeled_logits):
     
     # get the random mixing objects
     u_rand_index = torch.randperm(unlabeled_image.size()[0])[:unlabeled_image.size()[0]]
-    # print(u_rand_index)
     
     # get box
     u_bbx1, u_bby1, u_bbx2, u_bby2 = rand_bbox(unlabeled_image.size(), lam=np.random.beta(4, 4))
@@ -163,7 +152,6 @@ def cut_mix_using_v(unlabeled_image, unlabeled_mask, unlabeled_logits, scale=[0.
     
     # 0. get the random mixing objects
     u_rand_index = torch.randperm(unlabeled_image.size()[0])[:unlabeled_image.size()[0]]
-    # print(u_rand_index)
     
     # 1. get box
     min_v, max_v = min(scale), max(scale)
@@ -219,11 +207,9 @@ def cut_mix_by_hardness_for_prob(unlabeled_image, unlabeled_mask, unlabeled_logi
     if flag_hardness_batch:
         avg_hardness = np.mean(hardness_lst)
         if np.random.uniform() > avg_hardness:
-            # print("Not apply cutmix - batch")
             return unlabeled_image, unlabeled_mask, unlabeled_logits
         else:
             pass
-            # print("will apply cutmix - batch")
     
     # 4. apply  cutmix
     for i in range(0, mix_unlabeled_image.shape[0]):
@@ -260,7 +246,6 @@ def get_adpative_magnituide(v_min, v_max, confidence, flag_tough_max=True, sigma
         var_sigma /=3.0
     else:
         var_sigma = sigma
-    # print("="*10,f"mu:{var_mu}, std:{var_sigma}")
     # truncated norm
     a = (v_min - var_mu) / var_sigma
     b = (v_max - var_mu) / var_sigma

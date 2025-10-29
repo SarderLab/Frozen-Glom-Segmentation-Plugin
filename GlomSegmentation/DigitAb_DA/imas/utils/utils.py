@@ -671,7 +671,7 @@ def sensitivities(output,target,K,ignore_index=255):
     return area_tps,area_fns
 
 
-def load_state(path, model, optimizer=None, optimizer_D=None,key="state_dict"):
+def load_state(path, model, optimizer=None, optimizer_D=None, key="state_dict"):
     rank = dist.get_rank()
 
     def map_func(storage, location):
@@ -721,13 +721,17 @@ def load_state(path, model, optimizer=None, optimizer_D=None,key="state_dict"):
                         path, last_iter
                     )
                 )
-            return best_metric, last_iter
+            return model, best_metric, last_iter
 
         if optimizer_D is not None:
             optimizer_D.load_state_dict(checkpoint["optimizer_D_state"])
             best_metric = checkpoint["best_miou"]
             last_iter = checkpoint["epoch"]
-            return best_metric,last_iter
+            return model, best_metric, last_iter
+        
+        best_metric = checkpoint["best_miou"] if "best_miou" in checkpoint else None
+        last_iter = checkpoint["epoch"] if "epoch" in checkpoint else None
+        return model, best_metric, last_iter
     else:
         if rank == 0:
             print("=> no checkpoint found at '{}'".format(path))
