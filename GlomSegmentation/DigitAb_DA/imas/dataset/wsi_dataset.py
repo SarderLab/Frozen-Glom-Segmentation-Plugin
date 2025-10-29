@@ -1,21 +1,15 @@
 import copy
 import math
 import os
-import os.path
 import random
 import pickle
-import cProfile
 import logging
-# from .hardness import HardnessWrite
 
 import numpy as np
 import torch
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader, SequentialSampler
 from torch.utils.data.distributed import DistributedSampler
-from torchvision import transforms
-from transformers import Mask2FormerImageProcessor
 
-# from . import augmentation as psp_trsform
 from . import augmentations as img_trsform
 from .base import BaseDataset, BaseDatasetPred
 from .image_utils import *
@@ -112,7 +106,6 @@ class wsi_set_pred(BaseDataset):
 
     def __len__(self):
         return len(self.list_sample_new)
-
 
 class wsi_set(BaseDataset):
     def __init__(
@@ -216,7 +209,6 @@ class wsi_set(BaseDataset):
     def __len__(self):
         return len(self.list_sample_new)
 
-
 def build_additional_strong_transform(cfg):
     assert cfg.get("strong_aug", False) != False
     strong_aug_nums = cfg["strong_aug"]["num_augs"]
@@ -240,7 +232,6 @@ def build_additional_strong_transform_sup(cfg):
     #     flag_gaussian=cfg["hardness_aware"].get("flag_mapping_gaussian", False)
     #     strong_img_aug = img_trsform.strong_img_aug(strong_aug_nums, flag_map_random=flag_random, flag_map_gaussian=flag_gaussian)
     return strong_img_aug
-
 
 def build_basic_transfrom(cfg, split="val", mean=[0.485, 0.456, 0.406]):
     ignore_label = cfg["ignore_label"]
@@ -269,7 +260,6 @@ def build_basic_transfrom(cfg, split="val", mean=[0.485, 0.456, 0.406]):
             trs_form.append(img_trsform.Crop(crop_size, crop_type=crop_type, mean=mean, ignore_value=ignore_label))
 
     return img_trsform.Compose(trs_form)
-
 
 def build_wsi_loader(split, all_cfg, seed=0):
     # extract augs config from "train"/"val" into the higher level.
@@ -334,7 +324,7 @@ def build_wsi_pred_loader(split,all_cfg,seed=0):
     
     logger.info(f"Prediction dataset length: {len(dset)}")
 
-    sample = DistributedSampler(dset)
+    sample = SequentialSampler(dset)
     loader = DataLoader(
         dset,
         batch_size=batch_size,
@@ -349,8 +339,6 @@ def build_wsi_pred_loader(split,all_cfg,seed=0):
     logger.info(f"Number of batches in prediction loader: {len(loader)}")
 
     return loader
-
-
 
 def build_wsi_semi_loader(split, all_cfg, epoch,seed=0):
     # split = "train"

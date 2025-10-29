@@ -705,7 +705,7 @@ def check_condition(combination,binary,offsetx,offsety,dim_x,dim_y,region_size,r
     return check
 
 
-def get_num_patches_pred(file_path, cfg, all_cfg):
+def get_num_patches_pred(file_path, cfg, all_cfg, save_mask=False):
     file_open = open(file_path,'r')
     lines = file_open.readlines()
     wsi = lines[0]
@@ -759,7 +759,7 @@ def get_num_patches_pred(file_path, cfg, all_cfg):
         thumbIm = thumbIm.resize((int(ds_1),int(ds_2)),resample=1)
         thumbIm = np.array(thumbIm)[:,:,0:3]
 
-        if not os.path.exists(wsi[:-4]+'_MASK_imas.png'):
+        if save_mask and not os.path.exists(wsi[:-4]+'_MASK_imas.png'):
 
             hsv=rgb2hsv(thumbIm)
             g=gaussian(hsv[:,:,1],2)

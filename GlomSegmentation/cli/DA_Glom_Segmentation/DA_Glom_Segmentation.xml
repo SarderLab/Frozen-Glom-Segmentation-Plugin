@@ -25,6 +25,13 @@
       <channel>input</channel>
       <index>1</index>
     </file>
+    <double>
+      <name>threshold</name>
+      <label>Confidence Threshold</label>
+      <description>Confidence threshold for prediction mask</description>
+      <default>0.6</default>
+      <index>2</index>
+    </double>
   </parameters>
   <parameters advanced="true">
     <label>Girder API URL and Key</label>

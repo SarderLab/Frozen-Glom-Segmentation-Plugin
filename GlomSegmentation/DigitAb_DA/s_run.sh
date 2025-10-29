@@ -26,9 +26,6 @@ which python
 
 echo "Launch job"
 CUDA_LAUNCH_BLOCKING=1
-tport=$((12000 + RANDOM % 50000))
-echo "tport="$tport
-ngpu=1
 
 DATA_DIR=/orange/pinaki.sarder/anish.tatke/iMAS/Test_pred
 

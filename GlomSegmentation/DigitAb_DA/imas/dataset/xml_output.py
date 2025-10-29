@@ -41,24 +41,9 @@ def get_contour_points(mask, downsample,value, offset={'X': 0,'Y': 0}):
     # input greyscale binary image
     maskPoints, contours = cv2.findContours(np.array(mask), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_TC89_KCOS)
     pointsList = []
-    #maskPoints2=copy.deepcopy(maskPoints)
 
-    # for j in np.array(range(np.shape(maskPoints)[0])):
     for j in range(len(maskPoints)):
         if len(maskPoints[j])>2:
-            #m=np.squeeze(np.asarray(maskPoints2[j]))
-            #xMax=np.max(m[:,1])
-            #xMin=np.min(m[:,1])
-            #yMax=np.max(m[:,0])
-            #yMin=np.min(m[:,0])
-            #for point in maskPoints2[j]:
-            #    point[0][0]-=yMin
-            #    point[0][1]-=xMin
-
-            #mask=np.zeros((xMax-xMin,yMax-yMin))
-
-            #mask=cv2.fillConvexPoly(img=mask,points=maskPoints2[j],color=1)
-
             if cv2.contourArea(maskPoints[j]) > 5000:
                 pointList = []
                 for i in np.array(range(0,np.shape(maskPoints[j])[0],4)):
@@ -66,7 +51,7 @@ def get_contour_points(mask, downsample,value, offset={'X': 0,'Y': 0}):
                     pointList.append(point)
                 pointsList.append(pointList)
 
-    return pointsList#np.array(pointsList)
+    return pointsList
 
 ### functions for building an xml tree of annotations ###
 def xml_create(): # create new xml tree
@@ -103,7 +88,6 @@ def xml_add_region(Annotations, pointList, annotationID=-1, regionID=None): # ad
 
 def xml_save(Annotations, filename):
     xml_data = ET.tostring(Annotations, pretty_print=True)
-    #xml_data = Annotations.toprettyxml()
     f = open(filename, 'wb')
     f.write(xml_data)
     f.close()
@@ -112,3 +96,51 @@ def read_xml(filename):
     # import xml file
     tree = ET.parse(filename)
     root = tree.getroot()
+    return root
+
+def convert_xml_json(root, names, colorList=None, alpha=0.4):
+    if colorList == None:
+        colorList = ["rgb(0, 255, 128)", "rgb(0, 255, 255)", "rgb(255, 255, 0)", "rgb(255, 128, 0)", "rgb(0, 128, 255)",
+                     "rgb(0, 0, 255)", "rgb(0, 102, 0)", "rgb(153, 0, 0)", "rgb(0, 153, 0)", "rgb(102, 0, 204)",
+                     "rgb(76, 216, 23)", "rgb(102, 51, 0)", "rgb(128, 128, 128)", "rgb(0, 153, 153)", "rgb(0, 0, 0)"]
+        
+    anns = root.findall('Annotation')
+    assert len(anns) <= len(names)
+
+    data = []
+    for n, child in enumerate(anns):
+        dataDict = dict()
+        name = names[n]
+        print(f"Building JSON layer: [{name}]")
+        element = []
+        reg = child.find('Regions')
+        for i in reg.findall('Region'):
+            eleDict = dict()
+            eleDict["closed"] = True
+
+            lineColor = colorList[n % len(colorList)]
+            eleDict["lineColor"] = lineColor
+
+            fillColor = lineColor[:3]+'a'+lineColor[3:-1] + f', {alpha})'
+            eleDict["fillColor"] = fillColor
+
+            eleDict["lineWidth"] = 2
+            points = []
+            ver = i.find('Vertices')
+            Verts = ver.findall('Vertex')
+            if len(Verts) <= 1:
+                continue  # skip if only 1 vertex points
+            for j in Verts:
+                eachPoint = []
+                eachPoint.append(float(j.get('X')))
+                eachPoint.append(float(j.get('Y')))
+                eachPoint.append(float(j.get('Z')))
+                points.append(eachPoint)
+            eleDict["points"] = points
+            eleDict["type"] = "polyline"
+            element.append(eleDict)
+        dataDict["elements"] = element
+        dataDict["name"] = name
+        data.append(dataDict)
+
+    return data    

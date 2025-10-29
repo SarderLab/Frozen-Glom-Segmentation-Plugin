@@ -513,11 +513,6 @@ def setup_default_logging(name, save_path, level=logging.INFO,
                           format="[%(asctime)s][%(levelname)s] - %(message)s"):
 
     rank = dist.get_rank()
-    # if (name, level) in logs:
-    #     return None, tmp_timestr
-    # logs.add((name, level))
-    # if not os.path.exists(save_path) and rank == 0:
-    #     os.makedirs(save_path)
     if rank != 0:
         return
 
@@ -671,9 +666,8 @@ def sensitivities(output,target,K,ignore_index=255):
     return area_tps,area_fns
 
 
-def load_state(path, model, optimizer=None, optimizer_D=None, key="state_dict"):
+def load_state(path, model, key="state_dict"):
     rank = dist.get_rank()
-
     def map_func(storage, location):
         return storage.cuda()
 
@@ -711,27 +705,7 @@ def load_state(path, model, optimizer=None, optimizer_D=None, key="state_dict"):
             for k in missing_keys:
                 print("caution: missing keys from checkpoint {}: {}".format(path, k))
 
-        if optimizer is not None:
-            best_metric = checkpoint["best_miou"] if "best_miou" in checkpoint else None
-            last_iter = checkpoint["epoch"]
-            optimizer.load_state_dict(checkpoint["optimizer_state"])
-            if rank == 0:
-                print(
-                    "=> also loaded optimizer from checkpoint '{}' (epoch {})".format(
-                        path, last_iter
-                    )
-                )
-            return model, best_metric, last_iter
-
-        if optimizer_D is not None:
-            optimizer_D.load_state_dict(checkpoint["optimizer_D_state"])
-            best_metric = checkpoint["best_miou"]
-            last_iter = checkpoint["epoch"]
-            return model, best_metric, last_iter
-        
-        best_metric = checkpoint["best_miou"] if "best_miou" in checkpoint else None
-        last_iter = checkpoint["epoch"] if "epoch" in checkpoint else None
-        return model, best_metric, last_iter
+        return model
     else:
         if rank == 0:
             print("=> no checkpoint found at '{}'".format(path))

@@ -1,43 +1,24 @@
 import argparse
 import yaml
-import os, sys
+import os
 import os.path as osp
 import pprint
-import time
-import pickle
 
-import random
 import numpy as np
-import pandas as pd
-from PIL import Image
-from glob import glob
-import tifffile as ti
-from skimage.color import rgb2hsv
-from skimage.filters import gaussian
-from scipy.ndimage import binary_fill_holes
 from tqdm import tqdm
 import tiffslide as openslide
-#
-import torch
 import torch.backends.cudnn as cudnn
 import torch.distributed as dist
+import torch
 import torch.nn.functional as F
 from torch.utils.tensorboard import SummaryWriter
-from transformers import Mask2FormerImageProcessor
-from imas.dataset import augmentations as img_trsform
 from imas.models.discriminator import FCDiscriminator,OutspaceDiscriminator
 from imas.dataset.xml_output import xml_suey
-from imas.dataset.cutmix_tensor import cut_mix, cut_mix_using_v, cut_mix_by_hardness_for_prob, cut_mix_by_hardness, cut_mix_by_hardness_beta
-from imas.dataset.builder import get_loader,get_loader_pred
-from imas.dataset.image_utils import decode_output,crop_output
+from imas.dataset.builder import get_loader_pred
 from imas.models.model_helper import ModelBuilder
 from imas.utils.dist_helper import setup_distributed
-from imas.utils.loss_helper import get_criterion, compute_unsupervised_loss_by_threshold, compute_ulb_hardness_all
-from imas.utils.lr_helper import get_optimizer, get_scheduler
-from imas.utils.utils import AverageMeter, intersectionAndUnion, load_state, label_onehot
-from imas.utils.utils import init_log, get_rank, get_world_size, set_random_seed, setup_default_logging
+from imas.utils.utils import load_state, set_random_seed, setup_default_logging
 from imas.utils.cleanSegmentation import cleanPostProc
-# from imas.dataset.hardness import HardnessWrite
 
 import warnings
 warnings.filterwarnings('ignore')
@@ -53,34 +34,27 @@ def main(args):
         set_random_seed(args.seed, deterministic=True)
     cfg = yaml.load(open(args.config, "r"), Loader=yaml.Loader)
 
-    rank, word_size = setup_distributed(port=args.port)
+    rank, world_size = setup_distributed(port=args.port)
 
     ###########################
     # 1. output settings
     ###########################
     cfg["exp_path"] = cfg["dataset"]["train"]["data_root"]
-    cfg["save_path"] = osp.join(cfg["exp_path"], cfg["saver"]["snapshot_dir"])
     cfg["log_path"] = osp.join(cfg["exp_path"], "log")
 #
     flag_use_tb = cfg["saver"]["use_tb"]
     if not os.path.exists(cfg["log_path"]) and rank == 0:
         os.makedirs(cfg["log_path"])
-    if not os.path.exists(cfg["save_path"]) and rank == 0:
-        os.makedirs(cfg["save_path"])
 
     ###########################
     # setup logger and csv paths
     ###########################
     if rank == 0:
         logger, curr_timestr = setup_default_logging("global", cfg["log_path"])
-        csv_path = os.path.join(cfg["log_path"], "seg_{}_stat.csv".format(curr_timestr))
-        csv_path_for_hardness = os.path.join(cfg["log_path"], "seg_{}_hardness.csv".format(curr_timestr))
     else:
         logger, curr_timestr = None, ""
-        csv_path, csv_path_for_hardness = None, None
-    # make sure all folders and csv handler are correctly created on rank == 0.
-    dist.barrier()
 
+    dist.barrier()
     if rank == 0:
         logger.info("{}".format(pprint.pformat(cfg)))
         if flag_use_tb:
@@ -96,44 +70,10 @@ def main(args):
     # 2. prepare model 1
     ###########################
     model = ModelBuilder(cfg["net"])
-    modules_back = [model.encoder]
-    if cfg["net"].get("aux_loss", False):
-        modules_head = [model.auxor, model.decoder]
-    else:
-        modules_head = [model.decoder]
-
     if cfg["net"].get("sync_bn", True):
         model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(model)
 
     model.cuda()
-
-
-    ###########################
-    # 3. data
-    ###########################
-    sup_loss_fn = get_criterion(cfg)
-
-    train_loader_sup, train_loader_unsup, val_loader = get_loader(cfg, 0,seed=args.seed)
-
-
-    ##############################
-    # 4. optimizer & scheduler
-    ##############################
-    cfg_trainer = cfg["trainer"]
-    cfg_optim = cfg_trainer["optimizer"]
-    times = 10 if "pascal" in cfg["dataset"]["type"] else 1
-
-    params_list = []
-    for module in modules_back:
-        params_list.append(
-            dict(params=module.parameters(), lr=cfg_optim["kwargs"]["lr"])
-        )
-    for module in modules_head:
-        params_list.append(
-            dict(params=module.parameters(), lr=cfg_optim["kwargs"]["lr"] * times)
-        )
-
-    optimizer = get_optimizer(params_list, cfg_optim)
 
     ###########################
     # 5. prepare model more
@@ -179,32 +119,22 @@ def main(args):
     for p in model_D.parameters():
         p.requires_grad=False
 
-    optimizer_D = torch.optim.Adam(model_D.parameters(),lr = 0.0001,betas=(0.9,0.99))
-    optimizer_D.zero_grad()
-
 
     ######################################
-    # 6. resume
+    # 6. model load
     ######################################
-    # auto_resume > pretrain
     if cfg["saver"].get("auto_resume", False):
-        lastest_model = os.path.join(cfg["save_path"], "ckpt_best.pth")
+        lastest_model = cfg['net'].get('model_file', osp.join(cfg["exp_path"], "checkpoints", "ckpt-best.pth"))
         if not os.path.exists(lastest_model):
             logger.info("No checkpoint found in '{}'".format(lastest_model))
         else:
             logger.info(f"Load model from: '{lastest_model}'")
-            model, best_prec, last_epoch = load_state(
-                lastest_model, model, optimizer=optimizer, key="model_state"
+            model = load_state(
+                lastest_model, model, key="model_state"
             )
-            model_teacher, _, _ = load_state(
-                lastest_model, model_teacher, optimizer=optimizer, key="teacher_state"
+            model_teacher = load_state(
+                lastest_model, model_teacher, key="teacher_state"
             )
-
-    logger.info(f"Currently loaded best model with mIoU: {best_prec:.2f} at epoch {last_epoch}")
-    optimizer_start = get_optimizer(params_list, cfg_optim)
-    lr_scheduler = get_scheduler(
-        cfg_trainer, len(train_loader_sup), optimizer_start, start_epoch=last_epoch
-    )
 
     region_size = int(cfg["dataset"]["region_size"])
     step = int(cfg["dataset"]["region_size"])
@@ -214,20 +144,19 @@ def main(args):
     data_list_pred = cfg["dataset"]["train"]["data_list"]
     file_open = open(data_list_pred,'r')
 
-    pred_idx=0
+    ######################################
+    # 7. Prediction loop
+    ######################################
 
+    pred_idx=0
     for lines in tqdm(file_open.readlines(),desc='Dataset'):
         temp_open = open(data_list_pred,'w')
         temp_open.write(lines)
         lines = lines.rstrip('\n')
         
-        tif_write = lines.rsplit(".", 1)[0]+'_prediction.tif'
-        conf_write = lines.rsplit(".",1)[0]+'_confidence.tif'
-        xml_write = lines.rsplit(".",1)[0]+'.xml'
+        xml_write = os.path.join(lines.rsplit(".",1)[0]+'.xml')
 
         wsi = openslide.OpenSlide(lines)
-        offsetx=0
-        offsety=0
         dim_y,dim_x = wsi.dimensions
         wsi.close()
         temp_open.close()
@@ -289,15 +218,7 @@ def main(args):
                     cropped_index_second = indices[0]
                     cropped_index_first = indices[1]
 
-
-
-
-                #HERE's WHERE WE FIND OUT WHICH ONES ARE NOT CONFIDENT
-
-                # print(torch.max(maskpart))
-
-                #ADD A PART HERE WITH CONFIDENCE
-
+            #ADD A PART HERE WITH CONFIDENCE
             if cfg["predictions"].get("high_confidence", False):
 
                 mask_value , mask_index = torch.topk(maskpart, k=num_calls, dim=1)
@@ -307,21 +228,6 @@ def main(args):
                 top_choice = mask_index[:,0,:,:]
                 top_choice[unconfident>0] = mask_index[:,1,:,:][unconfident>0]
                 mask_index[:,0,:,:] = top_choice
-
-                # thresholds = torch.tensor(np.array([[[0.36]],[[0.07]],[[0.04]],[[0.3]],[[0.04]],[[0.02]],[[0.25]],[[0.04]],[[0.06]],[[0.01]],[[0.05]]])).cuda()#KPMP
-                # thresholds = torch.tensor(np.array([[[0.5]],[[0.7]],[[0.9]],[[0.01]],[[0.01]],[[0.01]],[[0.3]],[[0.05]],[[0.2]],[[0.5]],[[0.2]]])).cuda()#Vandy?
-                # # thresholds = torch.tensor(np.array([[[0.36]],[[0.11]],[[0.04]],[[0.3]],[[0.3]],[[0.7]],[[0.2]],[[0.04]],[[0.08]],[[0.02]],[[0.04]]])).cuda()#HRT
-                # thresholds = torch.tensor(np.array([[[0.66]],[[0.3]],[[0.3]],[[0.1]],[[0.25]],[[0.08]],[[0.5]],[[0.06]],[[0.06]],[[0.06]],[[0.06]]])).cuda()
-                # # print(thresholds.shape)              #BG     IMM      ENDO     SMC     GLOM      PEC     PT        TL       TAL     DCT       CD
-                #
-                # zeros = 255*(maskpart[:,0,:,:] > thresholds[0]).to(torch.uint8)
-                # gloms = 255*(maskpart[:,4,:,:] > thresholds[4]).to(torch.uint8)
-                # maskpart = maskpart / thresholds
-                #
-                # maskpart[:,4,:,:] = gloms
-                # maskpart[:,0,:,:] = zeros
-                # mask_value , mask_index = torch.topk(maskpart, k=num_calls, dim=1)
-
             else:
                 mask_value , mask_index = torch.topk(maskpart, k=num_calls, dim=1)
 
@@ -370,30 +276,19 @@ def main(args):
                     wsiMask[:,cropped_index_first:cropped_index_first+len_x,cropped_index_second:cropped_index_second+len_y] = maskpart2[:,:len_x,:len_y]
                     wsiConf[cropped_index_first:cropped_index_first+len_x,cropped_index_second:cropped_index_second+len_y] = sm2[:len_x,:len_y]
 
-
-
         wsiMask = cleanPostProc(wsiMask)
         
+        xml_suey(wsiMask=wsiMask, dirs=xml_write, classNum=num_classes, downsample=1,glob_offset=[0,0])
+        logger.info("Saving: {}".format(xml_write))
 
-        if cfg["predictions"]["output_fm"] == 'tif':
-            ti.imwrite(tif_write,wsiMask,photometric='minisblack')
-            ti.imwrite(conf_write,wsiConf,photometric='minisblack')
-            logger.info("Saving: {}".format(tif_write))
-        elif cfg["predictions"]["output_fm"] == 'xml':
-            xml_suey(wsiMask=wsiMask, dirs=xml_write, classNum=num_classes, downsample=1,glob_offset=[0,0])
-            logger.info("Saving: {}".format(xml_write))
-        else:
-            op = cfg["predictions"]["output_fm"]
-            logger.info(f"Selected output {op} not available (tif/xml)")
-            raise SystemExit
         pred_idx+=1
         continue
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Semi-Supervised Semantic Segmentation")
-    parser.add_argument("--config", type=str, default="./exps/citys_semi372/config_semi_wsi.yaml")
+    parser.add_argument("--config", type=str, default="./exps/citys_semi372/config_semi_wsi.yaml", required=True)
     parser.add_argument("--local-rank", type=int, default=0)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--port", default=None, type=int)
+    parser.add_argument("--port", default=None, type=int, help="port number for distributed training", required=False)
     args = parser.parse_args()
     main(args)

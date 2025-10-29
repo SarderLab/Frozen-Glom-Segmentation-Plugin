@@ -1,10 +1,9 @@
-import os, sys
-from subprocess import call
+from numpy import poly
+import os, sys, glob, yaml, json
 from girder_client import GirderClient
 from ctk_cli import CLIArgumentParser
-import yaml
-from pathlib import Path
 
+NAMES = ['gloms']
 
 def print_args(args):
     for arg in vars(args):
@@ -42,7 +41,7 @@ def get_file_list(path, out, exts = ['svs,tif,tiff,czi,scn']):
                 if os.path.splitext(fn)[1].lower().lstrip(".") in exts:
                     out_f.write(os.path.abspath(os.path.join(dirpath, fn)) + "\n")
 
-def make_config(args, data_dir, data_list):
+def make_config(args, base_dir, data_list):
     cfg = {}
     # Ensure expected top-level keys exist
     cfg.setdefault("dataset", {})
@@ -57,7 +56,7 @@ def make_config(args, data_dir, data_list):
     cfg["dataset"]["type"] = "wsi_semi"
     cfg["dataset"]["train"] = {
         "data_list": data_list,
-        "data_root": data_dir,
+        "data_root": base_dir,
         "batch_size": 8,
         "flip": True,
         "rand_resize": False,
@@ -86,7 +85,7 @@ def make_config(args, data_dir, data_list):
 
     cfg["dataset"]["val"] = {
         "data_list": data_list,
-        "data_root": data_dir,
+        "data_root": base_dir,
         "batch_size": 4,
         "n_steps": 100,
         "crop": {
@@ -102,15 +101,104 @@ def make_config(args, data_dir, data_list):
     cfg["dataset"]["region_size"] = 769
     cfg["dataset"]["step_size"] = 512
 
-    
+    cfg['trainer'] = {
+        "epochs": 400,
+        "n_steps": 50,
+        "sup_only_epoch": 400,
+        "optimizer": {
+            "type": "adam",
+            "kwargs": {
+                "lr": 0.000214,
+                "weight_decay": 0.0001
+            }
+        },
+        "lr_scheduler": {
+            "mode": "poly",
+            "kwargs": {
+                "targetlr": 0.0001,
+                "power": 0.9,
+                "milestones": [30,60]
+            }
+        },
+        "unsupervised": {
+            "flag_ema_pseudo": True,
+            "threshold": 0.7,
+            "use_cutmix": False,
+            "use_cutmix_beta": False,
+            "use_cutmix_range": [0.1, 0.9],
+            "use_cutmix_trigger_prob": 0.0,
+            "loss_weight": 1.0
+        }
+    }
 
+    cfg["saver"]["save_path"] = {
+        "pretrain": '',
+        "use_tb": False,
+        "auto_resume": True
+    }
 
-    print("Final config keys:", list(cfg.keys()))
+    cfg["criterion"] = {
+        "type": "ohem",
+        "kwargs": {
+            "min_kept": 100000,
+            "thresh": 0.7,
+            "use_weight": False
+        }
+    }
+
+    cfg["adversarial"]["type"] = True
+
+    cfg["predictions"] = {
+        "n_calls": 2,
+        "thorough": False,
+        "high_confidence": True,
+        "confidence_threshold": args.threshold,
+        "rm_background": True,
+        "output_fm": "xml"
+    }
+
+    cfg["net"] = {
+        "model_file": args.modelFile,
+        "num_classes": 2,
+        "sync_bn": False,
+        "ema_decay": 0.996,
+        "lambda": 1.15,
+        "aux_loss": {
+            "aux_plane": 1024,
+            "loss_weight": 0.4
+        },
+        "encoder": {
+            "type": "imas.models.resnet.resnet50",
+            "kwargs": {
+                "multi_grid": True,
+                "zero_init_residual": True,
+                "fpn": True,
+                "att": False,
+                "replace_stride_with_dilation": [False, False, True]
+            }
+        },
+        "decoder": {
+            "type": "imas.models.decoder.dec_deeplabv3_plus",
+            "kwargs": {
+                "rep_head": False,
+                "inner_planes": 256,
+                "low_conv_planes": 256,
+                "dilations": [6, 12, 18]
+            }
+        }
+    }
+
+    yaml_config_path = os.path.join(base_dir, "config_semi_wsi_DA.yaml")
+    with open(yaml_config_path, "w") as yaml_file:
+        yaml.dump(cfg, yaml_file, default_flow_style=False)
+    print(f"Wrote config to {yaml_config_path}")
+    return yaml_config_path
 
 def main(args):
     print(sys.executable)
     print_args(args)
 
+    ## Set up working directory
     if os.path.exists("/mnt/girder_worker"):
         print("Using /mnt/girder_worker as working directory")
         base_dir = '{}/{}'.format('/mnt/girder_worker', os.listdir('/mnt/girder_worker')[0])
@@ -118,20 +206,47 @@ def main(args):
         print("Using /tmp/ as working directory")
         base_dir = os.getenv("TMPDIR")
 
+    ## Set up Girder client
     gc = get_girder_client(args)
-    data_dir = os.path.join(base_dir, "images")
 
-    os.makedirs(data_dir, exist_ok=True)
-    download_image(gc, args.input_image, data_dir)
+    ## Download input image
+    file_info = gc.getFile(args.input_image)
+    item_info = gc.getItem(file_info['itemId'])
+    image, ext = os.path.splitext(item_info['name'])
+    print(f"Downloading input image: {image}")
+    download_image(gc, args.input_image, base_dir)
 
-    data_list = get_file_list(data_dir, "pred.txt")
+    ## Create data list
+    data_list = get_file_list(base_dir, "pred.txt")
 
+    ## Set up config
+    cfg_path = make_config(args, base_dir, data_list)
 
+    sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')))
+    from GlomSegmentation.DigitAb_DA.predict_semi import main as predict_main
+    from GlomSegmentation.DigitAb_DA.imas.dataset.xml_output import read_xml, convert_xml_json
 
-    # sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')))
-    # from GlomSegmentation.DigitAb_DA.predict_semi import main as predict_main
-    # predict_main(cfg)
+    setattr(args, 'config', cfg_path)
+    setattr(args, 'local-rank', 0)
+    setattr(args, 'seed', 0)
+    setattr(args, 'port')
+    
+    predict_main(args)
 
+    ## Process prediction XMLs and upload as annotations
+    prediction_xmls = glob.glob(os.path.join(base_dir, "*.xml"))
+    for xml_file in prediction_xmls:
+        print(f"Processing prediction XML: {xml_file}")
+        image_name = os.path.basename(xml_file).rsplit(".", 1)[0] + ext
+        if image_name == image:
+            root = read_xml(xml_file)
+            annots = convert_xml_json(root, NAMES)
+            for annot in annots:
+                _ = gc.post(path='/annotation', data=json.dumps(annot), parameters={
+                    'itemId': item_info['_id'],
+                    'name': annot['name'],
+                    })
+                print(f"Uploaded annotation: {NAMES[0]} to item: {image}")
 
 if __name__ == "__main__":
     main(CLIArgumentParser().parse_args())

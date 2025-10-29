@@ -1,4 +1,4 @@
-import os, sys
+import os, sys, glob
 import argparse
 
 def checkppoint_content(path):
@@ -9,8 +9,13 @@ def checkppoint_content(path):
     for key in checkpoint.keys():
         print(f" - {key}")
 
+
 def main(args):
-    checkppoint_content(args.path)
+    prediction_xmls = glob.glob(os.path.join(args.path, "*.xml"))
+    for xml_file in prediction_xmls:
+        print(f"Processing prediction XML: {xml_file}")
+        image_name = os.path.basename(xml_file).rsplit(".", 1)[0]
+        print(f"Image name: {image_name}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Create a text file listing image paths.")
@@ -18,4 +23,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     main(args)
 
-# python test.py --path /orange/pinaki.sarder/anish.tatke/iMAS/Test_pred/checkpoints/ckpt_best.pth
+# python test.py --path /orange/pinaki.sarder/anish.tatke/iMAS/Test_pred/
