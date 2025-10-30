@@ -66,13 +66,15 @@ class ModelBuilder(nn.Module):
         else:
             return cls(pretrain_model_url=pretrain_model_url, **kwargs)
 
-    def _discriminate(self,x4,D):
-        a4 = D.module[0](x4)
+    def _discriminate(self, x4, D):
+        # Support both plain ModuleList and DDP-wrapped discriminators
+        disc = getattr(D, "module", D)
+        a4 = disc[0](x4)
         tanh = nn.Tanh()
         a4 = tanh(a4)
         a4 = torch.abs(a4)
         a4_big = a4.expand(x4.size())
-        x4_a4 = a4_big*x4 + x4
+        x4_a4 = a4_big * x4 + x4
 
         return x4_a4
 

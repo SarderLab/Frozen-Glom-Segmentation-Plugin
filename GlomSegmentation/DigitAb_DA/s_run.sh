@@ -33,14 +33,7 @@ python file_fill.py --path ${DATA_DIR}
 
 echo "Starting Prediction Script"
 
-python -m torch.distributed.run \
-    --nproc_per_node=${ngpu} \
-    --node_rank=0 \
-    --local-rank=0 \
-    --local_rank=0 \
-    --master_port=${tport} \
-    predict_semi.py \
-    --config=./exps/citys_semi372/config_semi_wsi_DA.yaml --seed 2 --port ${tport}
+python predict_semi.py --config=./exps/citys_semi372/config_semi_wsi_DA.yaml --seed 2
 
 chmod 755 -R ${DATA_DIR}
 

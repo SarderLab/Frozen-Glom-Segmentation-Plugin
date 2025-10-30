@@ -8,7 +8,6 @@ import numpy as np
 from tqdm import tqdm
 import tiffslide as openslide
 import torch.backends.cudnn as cudnn
-import torch.distributed as dist
 import torch
 import torch.nn.functional as F
 from torch.utils.tensorboard import SummaryWriter
@@ -34,7 +33,8 @@ def main(args):
         set_random_seed(args.seed, deterministic=True)
     cfg = yaml.load(open(args.config, "r"), Loader=yaml.Loader)
 
-    rank, world_size = setup_distributed(port=args.port)
+    rank = 0
+    world_size = 1
 
     ###########################
     # 1. output settings
@@ -54,7 +54,6 @@ def main(args):
     else:
         logger, curr_timestr = None, ""
 
-    dist.barrier()
     if rank == 0:
         logger.info("{}".format(pprint.pformat(cfg)))
         if flag_use_tb:
@@ -74,27 +73,14 @@ def main(args):
         model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(model)
 
     model.cuda()
+    device = next(model.parameters()).device
 
     ###########################
     # 5. prepare model more
     ###########################
-    local_rank = int(os.environ["LOCAL_RANK"])
-    model = torch.nn.parallel.DistributedDataParallel(
-        model,
-        device_ids=[local_rank],
-        output_device=local_rank,
-        find_unused_parameters=False,
-    )
-
     # Teacher model
     model_teacher = ModelBuilder(cfg["net"])
     model_teacher.cuda()
-    model_teacher = torch.nn.parallel.DistributedDataParallel(
-        model_teacher,
-        device_ids=[local_rank],
-        output_device=local_rank,
-        find_unused_parameters=False,
-    )
 
     for p in model_teacher.parameters():
         p.requires_grad = False
@@ -110,12 +96,6 @@ def main(args):
     )
     # model_D = OutspaceDiscriminator(num_classes=num_class_list[1])
     model_D.cuda()
-    model_D = torch.nn.parallel.DistributedDataParallel(
-        model_D,
-        device_ids=[local_rank],
-        output_device=local_rank,
-        find_unused_parameters=False,
-    )
     for p in model_D.parameters():
         p.requires_grad=False
 
@@ -181,6 +161,8 @@ def main(args):
 
         for step in tqdm(range(len(pred_loader)), desc='Slide'):
             indices, the_index, image_l, label_l = next(loader_l_iter)
+            image_l = image_l.to(device=device)
+            label_l = label_l.to(device=device)
             batch_size, _, h, w = image_l.shape
 
             with torch.no_grad():
@@ -287,8 +269,6 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Semi-Supervised Semantic Segmentation")
     parser.add_argument("--config", type=str, default="./exps/citys_semi372/config_semi_wsi.yaml", required=True)
-    parser.add_argument("--local-rank", type=int, default=0)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--port", default=None, type=int, help="port number for distributed training", required=False)
     args = parser.parse_args()
     main(args)

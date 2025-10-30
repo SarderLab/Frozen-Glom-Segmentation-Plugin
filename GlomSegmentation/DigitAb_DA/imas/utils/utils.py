@@ -512,9 +512,9 @@ def time_str(fmt=None):
 def setup_default_logging(name, save_path, level=logging.INFO,
                           format="[%(asctime)s][%(levelname)s] - %(message)s"):
 
-    rank = dist.get_rank()
-    if rank != 0:
-        return
+    # rank = dist.get_rank()
+    # if rank != 0:
+    #     return
 
     tmp_timestr = time_str()
     logger = logging.getLogger(name)
@@ -667,13 +667,13 @@ def sensitivities(output,target,K,ignore_index=255):
 
 
 def load_state(path, model, key="state_dict"):
-    rank = dist.get_rank()
+    # rank = dist.get_rank()
     def map_func(storage, location):
         return storage.cuda()
 
     if os.path.isfile(path):
-        if rank == 0:
-            print("=> loading checkpoint '{}'".format(path))
+        # if rank == 0:
+        print("=> loading checkpoint '{}'".format(path))
 
         checkpoint = torch.load(path, map_location=map_func, weights_only=False)
 
@@ -681,34 +681,39 @@ def load_state(path, model, key="state_dict"):
         ignore_keys = []
         state_dict = checkpoint[key]
 
+        state_dict = {
+            k.replace("module.", ""): v
+            for k, v in checkpoint[key].items()
+        }
+
         for k, v in state_dict.items():
             if k in model.state_dict().keys():
                 v_dst = model.state_dict()[k]
                 if v.shape != v_dst.shape:
                     ignore_keys.append(k)
-                    if rank == 0:
-                        print(
-                            "caution: size-mismatch key: {} size: {} -> {}".format(
-                                k, v.shape, v_dst.shape
-                            )
+                    # if rank == 0:
+                    print(
+                        "caution: size-mismatch key: {} size: {} -> {}".format(
+                            k, v.shape, v_dst.shape
                         )
+                    )
 
         for k in ignore_keys:
             checkpoint.pop(k)
 
         model.load_state_dict(state_dict, strict=False)
 
-        if rank == 0:
-            ckpt_keys = set(state_dict.keys())
-            own_keys = set(model.state_dict().keys())
-            missing_keys = own_keys - ckpt_keys
-            for k in missing_keys:
-                print("caution: missing keys from checkpoint {}: {}".format(path, k))
+        # if rank == 0:
+        ckpt_keys = set(state_dict.keys())
+        own_keys = set(model.state_dict().keys())
+        missing_keys = own_keys - ckpt_keys
+        for k in missing_keys:
+            print("caution: missing keys from checkpoint: {}".format(k))
 
         return model
     else:
-        if rank == 0:
-            print("=> no checkpoint found at '{}'".format(path))
+        # if rank == 0:
+        print("=> no checkpoint found at '{}'".format(path))
 
 
 def create_cityscapes_label_colormap():
