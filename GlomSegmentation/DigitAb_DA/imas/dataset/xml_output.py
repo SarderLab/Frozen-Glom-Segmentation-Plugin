@@ -1,15 +1,6 @@
 import cv2
 import numpy as np
-import os
-import sys
 import lxml.etree as ET
-from PIL import Image
-from shutil import rmtree
-from scipy.ndimage.morphology import binary_fill_holes
-from scipy.ndimage import zoom
-from skimage.color import rgb2hsv
-from skimage.filters import gaussian
-
 xml_color = [65280, 16776960,65535, 255, 16711680, 33023]
 
 def xml_suey(wsiMask, dirs, classNum, downsample,glob_offset):

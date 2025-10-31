@@ -3,9 +3,7 @@ import logging
 from .cityscapes import build_city_semi_loader, build_cityloader
 from .pascal_voc import build_voc_semi_loader, build_vocloader
 from .wsi_dataset import build_wsi_semi_loader,build_wsi_loader,build_wsi_pred_loader
-from .inpainting_dataset import build_ip_semi_loader, build_ip_loader, build_ip_pred_loader
-
-import cProfile
+from .inpainting_dataset import build_ip_semi_loader, build_ip_loader
 
 logger = logging.getLogger("global")
 

@@ -82,20 +82,8 @@ class ModelBuilder(nn.Module):
         h, w = x.shape[-2:]
         if self._use_auxloss:
             if self.fpn:
-                # feat1 used as dsn loss as default, f1 is layer2's output as default
                 f1, f2, feat1, feat2 = self.encoder(x, D, domain, num_images)
 
-                # if domain == 'target':
-                #     x3_a3 = self._discriminate(feat1,D)
-                # if domain == 'source':
-                #     x3_a3 = feat1
-                # if domain == 'combined':
-                #     feat_s = feat1[:num_images,:,:,:]
-                #     feat_u = feat1[num_images:,:,:,:]
-                #     feat_a3_u = self._discriminate(feat_u,D)
-                #     x3_a3 = torch.cat((feat_s,feat_a3_u),axis=0)
-
-                # outs,emb = self.decoder([f1, f2, feat1, feat2])
                 feat12 = self.GRL(feat1)
                 outs = self.decoder([f1, f2, feat1, feat2])
 
@@ -121,6 +109,4 @@ class ModelBuilder(nn.Module):
 
             else:
                 outs = self.decoder(feat)
-                # outs = F.interpolate(outs, (h, w), mode="bilinear", align_corners=True)
-
                 return outs, None, feat

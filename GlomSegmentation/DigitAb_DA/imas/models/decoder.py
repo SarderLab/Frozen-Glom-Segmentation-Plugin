@@ -134,7 +134,6 @@ class Aux_Module(nn.Module):
             nn.Conv2d(in_planes, 256, kernel_size=3, stride=1, padding=1, bias=False),
             norm_layer(256),
             nn.ReLU(inplace=True),
-            # nn.Dropout2d(0.1),
             nn.Conv2d(256, num_classes, kernel_size=1, stride=1, padding=0, bias=True),
         )
 

@@ -10,7 +10,6 @@ from scipy.ndimage.morphology import binary_fill_holes
 from skimage.color import rgb2hsv
 from skimage.filters import gaussian
 from czifile import CziFile
-from .xml_to_mask_6 import xml_to_mask
 import lxml.etree as ET
 import time
 import torch
@@ -728,7 +727,6 @@ def get_num_patches_pred(file_path, cfg, all_cfg, save_mask=False):
         dim_x=int(slide.properties['openslide.bounds-width'])
         offsetx=int(slide.properties['openslide.bounds-x'])
         offsety=int(slide.properties['openslide.bounds-y'])
-        # print(dim_x,dim_y,offsetx,offsety)
     elif extname=='.czi':
         bbox = slide.get_mosaic_bounding_box()
         dim_x = bbox.w

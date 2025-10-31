@@ -6,7 +6,7 @@ import collections
 import cv2
 import torch
 from torchvision import transforms
-from skimage.color import rgb2hsv,hsv2rgb,rgb2lab,lab2rgb
+from skimage.color import rgb2lab,lab2rgb
 
 # # # # # # # # # # # # # # # # # # # # # # # #
 # # # 1. Augmentation for image and labels

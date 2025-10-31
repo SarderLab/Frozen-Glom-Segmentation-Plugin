@@ -7,11 +7,9 @@ import numpy as np
 import torch
 import torch.distributed as dist
 import torch.nn.functional as F
-import tiffslide as openslide
 from PIL import Image
 from datetime import datetime
 
-# from skimage.filters import gaussian
 from skimage.measure import label, regionprops
 
 
@@ -458,9 +456,6 @@ def set_random_seed(seed, deterministic=False):
         torch.cuda.manual_seed_all(seed)
 
         if deterministic:
-            # torch.use_deterministic_algorithms(True) # >=1.8
-            # torch.set_deterministic(True) # before 1.8
-            # RuntimeError: SpatialClassNLLCriterion_updateOutput does not have a deterministic implementation, but you set 'torch.set_deterministic(True)'
             torch.backends.cudnn.enabled = True
             torch.backends.cudnn.benchmark = False#False
             torch.backends.cudnn.deterministic = True#True
@@ -511,10 +506,6 @@ def time_str(fmt=None):
 
 def setup_default_logging(name, save_path, level=logging.INFO,
                           format="[%(asctime)s][%(levelname)s] - %(message)s"):
-
-    # rank = dist.get_rank()
-    # if rank != 0:
-    #     return
 
     tmp_timestr = time_str()
     logger = logging.getLogger(name)

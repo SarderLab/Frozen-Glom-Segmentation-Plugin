@@ -11,7 +11,7 @@ from torch.utils.data import DataLoader, SequentialSampler
 from torch.utils.data.distributed import DistributedSampler
 
 from . import augmentations as img_trsform
-from .base import BaseDataset, BaseDatasetPred
+from .base import BaseDataset
 from .image_utils import *
 
 logger = logging.getLogger("global")
@@ -52,7 +52,6 @@ class wsi_set_pred(BaseDataset):
         self.downsample = downsample
         self.combos = combos
         self.region_size = region_size
-        # random.seed(seed) # set on the top level
 
         self.trf_normalize = self._get_to_tensor_and_normalize(mean, std)
 
@@ -89,16 +88,9 @@ class wsi_set_pred(BaseDataset):
         image_path = os.path.join(self.data_root, self.list_sample_new[index][0])
         label_path = os.path.join(self.data_root, self.list_sample_new[index][1])
 
-
         image, x_start, y_start, patch_width, patch_size = get_wsi_patch_pred(image_path,[1],self.combos[index][1],self.combos[index][0],self.region_size)
         label = np.zeros((self.region_size,self.region_size))
         label = label.astype(np.uint8)
-
-
-        #HOW CAN WE MODIFY THIS TO DO MULTIPLE AUGMENTATIONS, BUT REMEMBER WHAT THEY ARE SO THAT WE CAN GET THEM BACK TO THE ORIGINAL ORIENTATION???
-        #self.transform_weak(image, label)
-        #image_strong = self.transform_strong(image_weak, modifer)
-
 
         image,label = self.trf_normalize(image,label)
 
@@ -252,7 +244,6 @@ def build_basic_transfrom(cfg, split="val", mean=[0.485, 0.456, 0.406]):
             trs_form.append(img_trsform.Weak_Blur(prob=0.25))#0.3
 
     # crop also sometime for cityscape
-
     if cfg.get("crop", False):
         crop_size, crop_type = cfg["crop"]["size"], cfg["crop"]["type"]
 

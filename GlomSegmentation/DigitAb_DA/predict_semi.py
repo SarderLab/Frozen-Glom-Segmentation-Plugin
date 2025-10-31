@@ -7,7 +7,6 @@ import pprint
 import numpy as np
 from tqdm import tqdm
 import tiffslide as openslide
-import torch.backends.cudnn as cudnn
 import torch
 import torch.nn.functional as F
 from torch.utils.tensorboard import SummaryWriter
@@ -15,7 +14,6 @@ from imas.models.discriminator import FCDiscriminator,OutspaceDiscriminator
 from imas.dataset.xml_output import xml_suey
 from imas.dataset.builder import get_loader_pred
 from imas.models.model_helper import ModelBuilder
-from imas.utils.dist_helper import setup_distributed
 from imas.utils.utils import load_state, set_random_seed, setup_default_logging
 from imas.utils.cleanSegmentation import cleanPostProc
 
@@ -266,9 +264,12 @@ def main(args):
         pred_idx+=1
         continue
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Semi-Supervised Semantic Segmentation")
-    parser.add_argument("--config", type=str, default="./exps/citys_semi372/config_semi_wsi.yaml", required=True)
-    parser.add_argument("--seed", type=int, default=0)
-    args = parser.parse_args()
+def predict(args):
     main(args)
+
+# if __name__ == "__main__":
+#     parser = argparse.ArgumentParser(description="Semi-Supervised Semantic Segmentation")
+#     parser.add_argument("--config", type=str, default="./exps/citys_semi372/config_semi_wsi.yaml", required=True)
+#     parser.add_argument("--seed", type=int, default=0)
+#     args = parser.parse_args()
+#     main(args)
