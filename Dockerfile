@@ -78,23 +78,25 @@ COPY . $app_path/
 ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cu126
 ENV PIP_DEFAULT_TIMEOUT=180 PIP_RETRIES=10
 
-# 1) Download wheels separately (retriable + resumable with cache mounts, if BuildKit is on)
-RUN --mount=type=cache,target=/root/.cache/pip \
-    mkdir -p /wheels && \
-    pip download \
-      --index-url ${TORCH_INDEX_URL} \
-      --only-binary=:all: --prefer-binary \
-      --progress-bar off \
-      torch==2.9.0 torchvision==0.24.0 torchaudio==2.9.0 \
-      -d /wheels && \
-    ls -lh /wheels
+# # 1) Download wheels separately (retriable + resumable with cache mounts, if BuildKit is on)
+# RUN --mount=type=cache,target=/root/.cache/pip \
+#     mkdir -p /wheels && \
+#     pip download \
+#       --extra-index-url ${TORCH_INDEX_URL} \
+#       --only-binary=:all: --prefer-binary \
+#       --progress-bar off \
+#       torch==2.9.0 torchvision==0.24.0 torchaudio==2.9.0 \
+#       -d /wheels && \
+#     ls -lh /wheels
 
-# 2) Install from local wheels (no network)
-RUN pip install --no-index --find-links=/wheels torch==2.9.0 torchvision==0.24.0 torchaudio==2.9.0 && \
-    rm -rf /wheels
+# # 2) Install from local wheels (no network)
+# RUN pip install --no-index --find-links=/wheels torch==2.9.0 torchvision==0.24.0 torchaudio==2.9.0 && \
+#     rm -rf /wheels
 
 # Install the rest from setup.py (your package deps)
-RUN pip install --no-cache-dir --upgrade "pip<25" "setuptools<81" wheel setuptools-scm && \
+RUN pip install --no-cache-dir --upgrade pip "setuptools<81" wheel setuptools-scm && \
+    pip install --extra-index-url https://download.pytorch.org/whl/cu126 \
+        torch==2.9.0 torchvision==0.24.0 torchaudio==2.9.0 && \
     pip install . && \
     pip list --format=freeze > /tmp/requirements.txt && \
     rm -rf /root/.cache/pip

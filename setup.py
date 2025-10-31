@@ -14,7 +14,7 @@ def prerelease_local_scheme(version):
     return '' if os.getenv('CIRCLE_BRANCH') in {'master'} else get_local_node_and_date(version)
 
 setup(
-    name='podo',
+    name='digit_AB',
     use_scm_version={'local_scheme': prerelease_local_scheme},
     description='A Python toolkit for Histopathology Image Analysis',
     long_description=read_long_description(),
@@ -25,7 +25,7 @@ setup(
     license='Apache Software License 2.0',
 
     packages=find_packages(exclude=['tests', '*_test']),
-    package_dir={'SC_seg': 'SC_seg'},
+    package_dir={'GlomSegmentation': 'GlomSegmentation'},
     include_package_data=True,
 
     python_requires=">=3.12,<3.13",
@@ -37,7 +37,9 @@ setup(
         "Pillow>=11.0.0,<12",
         "opencv-python>=4.7",
         "scikit-image>=0.24",
-        "tiffslide>=2.0",
+        "tiffslide>2.5.0",
+        "tifffile>=2025.3.30,<2025.5.21",
+        "zarr>=2.18.7,<3.0",
         "tqdm>=4.66",
         "girder-slicer-cli-web",
         "girder-client",
