@@ -1,5 +1,4 @@
-from numpy import poly
-import os, sys, glob, yaml, json
+import os, sys, glob, yaml, json, tempfile
 from girder_client import GirderClient
 from ctk_cli import CLIArgumentParser
 
@@ -33,13 +32,14 @@ def download_images(gc, input_image_info, base_dir):
     except Exception as e:
         print(f"Error downloading file {input_name}: {e}")
 
-def get_file_list(path, out, exts = ['svs,tif,tiff,czi,scn']):
-    exts = {e.strip().lower().lstrip(".") for e in exts.split(",") if e.strip()}
+def get_file_list(path, out, exts = ['svs','tif','tiff','czi','scn']):
+    exts = {e.strip().lower().lstrip(".") for e in exts if e.strip()}
     with open(out, "w") as out_f:
         for dirpath, _, filenames in os.walk(path):
             for fn in filenames:
                 if os.path.splitext(fn)[1].lower().lstrip(".") in exts:
                     out_f.write(os.path.abspath(os.path.join(dirpath, fn)) + "\n")
+    return out
 
 def make_config(args, base_dir, data_list):
     cfg = {}
@@ -154,11 +154,10 @@ def make_config(args, base_dir, data_list):
         "high_confidence": True,
         "confidence_threshold": args.threshold,
         "rm_background": True,
-        "output_fm": "xml"
     }
 
     cfg["net"] = {
-        "model_file": args.modelFile,
+        "model_file": args.model_file,
         "num_classes": 2,
         "sync_bn": False,
         "ema_decay": 0.996,
@@ -199,12 +198,17 @@ def main(args):
     print_args(args)
 
     ## Set up working directory
+    base_dir = None
     if os.path.exists("/mnt/girder_worker"):
-        print("Using /mnt/girder_worker as working directory")
-        base_dir = '{}/{}'.format('/mnt/girder_worker', os.listdir('/mnt/girder_worker')[0])
-    else:
-        print("Using /tmp/ as working directory")
-        base_dir = os.getenv("TMPDIR")
+        entries = [e for e in os.listdir('/mnt/girder_worker') if not e.startswith('.')]
+        if entries:
+            base_dir = os.path.join('/mnt/girder_worker', entries[0])
+            print(f"Using /mnt/girder_worker as working directory: {base_dir}")
+    if not base_dir:
+        # Prefer TMPDIR/TEMP when available; otherwise create a temp dir
+        base_dir = os.getenv("TMPDIR") or os.getenv("TEMP") or tempfile.mkdtemp(prefix="glomseg_")
+        print(f"Using temp working directory: {base_dir}")
+    os.makedirs(base_dir, exist_ok=True)
 
     ## Set up Girder client
     gc = get_girder_client(args)
@@ -217,7 +221,8 @@ def main(args):
     download_image(gc, args.input_image, base_dir)
 
     ## Create data list
-    data_list = get_file_list(base_dir, "pred.txt")
+    data_list_path = os.path.join(base_dir, "pred.txt")
+    data_list = get_file_list(base_dir, data_list_path)
 
     ## Set up config
     cfg_path = make_config(args, base_dir, data_list)
@@ -227,9 +232,7 @@ def main(args):
     from GlomSegmentation.DigitAb_DA.imas.dataset.xml_output import read_xml, convert_xml_json
 
     setattr(args, 'config', cfg_path)
-    setattr(args, 'local-rank', 0)
     setattr(args, 'seed', 0)
-    setattr(args, 'port')
     
     predict_main(args)
 
@@ -238,7 +241,7 @@ def main(args):
     for xml_file in prediction_xmls:
         print(f"Processing prediction XML: {xml_file}")
         image_name = os.path.basename(xml_file).rsplit(".", 1)[0] + ext
-        if image_name == image:
+        if image_name == image + ext:
             root = read_xml(xml_file)
             annots = convert_xml_json(root, NAMES)
             for annot in annots:

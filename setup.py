@@ -10,12 +10,8 @@ def read_long_description():
     return "Package description."
 
 def prerelease_local_scheme(version):
-    # Same logic you had with setuptools_scm
     from setuptools_scm.version import get_local_node_and_date
-    if os.getenv('CIRCLE_BRANCH') in {'master'}:
-        return ''
-    else:
-        return get_local_node_and_date(version)
+    return '' if os.getenv('CIRCLE_BRANCH') in {'master'} else get_local_node_and_date(version)
 
 setup(
     name='podo',
@@ -23,19 +19,18 @@ setup(
     description='A Python toolkit for Histopathology Image Analysis',
     long_description=read_long_description(),
     long_description_content_type='text/x-rst',
-    author='Harishwar Reddy Kasireddy',
-    author_email='harishwarreddy.k@ufl.edu',
-    url='https://github.com/SarderLab/SC_seg',
+    author='Anish Tatke',
+    author_email='anish.tatke@ufl.edu',
+    url='https://github.com/SarderLab/DigitAb_DA',
     license='Apache Software License 2.0',
 
-    # Project layout
     packages=find_packages(exclude=['tests', '*_test']),
     package_dir={'SC_seg': 'SC_seg'},
     include_package_data=True,
 
-    # IMPORTANT: keep Python 3.9 floor to match base image & your prior TF1 tooling constraints
-    python_requires=">=3.9,<3.12",
+    python_requires=">=3.12,<3.13",
 
+    # Keep heavy GPU stack (torch/vision/audio) in Dockerfile for CUDA pinning.
     install_requires=[
         "numpy>=2.0,<3.0",
         "scipy>=1.13,<2.0",
@@ -56,9 +51,8 @@ setup(
     classifiers=[
         'Development Status :: 5 - Production/Stable',
         'License :: OSI Approved :: Apache Software License',
-        'Programming Language :: Python :: 3',
         'Programming Language :: Python :: 3 :: Only',
-        'Programming Language :: Python :: 3.9',
+        'Programming Language :: Python :: 3.12',
         'Topic :: Scientific/Engineering :: Artificial Intelligence',
         'Topic :: Software Development :: Libraries :: Python Modules',
     ],
