@@ -14,23 +14,19 @@ def get_girder_client(args):
     gc.setToken(args.girderToken)
     return gc
 
-def download_image(gc, image_id, dir):
+def download_image(gc, file_id, dir):
     try:
-        file_info = gc.getFile(image_id)
-        gc.downloadFile(image_id, os.path.join(dir, file_info['name']))
+        file_info = gc.getFile(file_id)
+        gc.downloadFile(file_id, os.path.join(dir, file_info['name']))
         print(f"Downloaded {file_info['name']} to {dir}")
     except Exception as e:
-        print(f"Error downloading file {image_id}: {e}")
+        print(f"Error downloading file {file_id}: {e}")
 
-def download_images(gc, input_image_info, base_dir):
-    input_id = input_image_info['_id']
-    input_name = input_image_info['name']
-    local_input_path = "{}/{}".format(base_dir, input_name)
-    try:
-        gc.downloadFile(input_id, local_input_path)
-        print(f"Downloaded {input_name} files to {local_input_path}")
-    except Exception as e:
-        print(f"Error downloading file {input_name}: {e}")
+def download_image_from_item(gc, item, base_dir):
+    item_name = item['name']
+    for file in gc.listFile(item['_id']):
+        if item_name == file['name']:
+            download_image(gc, file['_id'], base_dir)
 
 def get_file_list(path, out, exts = ['svs','tif','tiff','czi','scn']):
     exts = {e.strip().lower().lstrip(".") for e in exts if e.strip()}
@@ -57,7 +53,6 @@ def make_config(args, base_dir, data_list):
     cfg["dataset"]["train"] = {
         "data_list": data_list,
         "data_root": base_dir,
-        "batch_size": 8,
         "flip": True,
         "rand_resize": False,
         "color_norm": True,
@@ -86,7 +81,6 @@ def make_config(args, base_dir, data_list):
     cfg["dataset"]["val"] = {
         "data_list": data_list,
         "data_root": base_dir,
-        "batch_size": 4,
         "n_steps": 100,
         "crop": {
             "type": "rand",
@@ -94,7 +88,8 @@ def make_config(args, base_dir, data_list):
         }
     }
 
-    cfg["dataset"]["workers"] = 1
+    cfg["dataset"]["workers"] = 0
+    cfg["dataset"]["batch_size"] = 2
     cfg["dataset"]["mean"] = [0.485, 0.456, 0.406]
     cfg["dataset"]["std"] = [0.229, 0.224, 0.225]
     cfg["dataset"]["ignore_label"] = 255
@@ -131,7 +126,7 @@ def make_config(args, base_dir, data_list):
         }
     }
 
-    cfg["saver"]["save_path"] = {
+    cfg["saver"] = {
         "pretrain": '',
         "use_tb": False,
         "auto_resume": True
@@ -167,7 +162,7 @@ def make_config(args, base_dir, data_list):
             "loss_weight": 0.4
         },
         "encoder": {
-            "type": "imas.models.resnet.resnet50",
+            "type": "GlomSegmentation.DigitAb_DA.imas.models.resnet.resnet50",
             "kwargs": {
                 "multi_grid": True,
                 "zero_init_residual": True,
@@ -177,7 +172,7 @@ def make_config(args, base_dir, data_list):
             }
         },
         "decoder": {
-            "type": "imas.models.decoder.dec_deeplabv3_plus",
+            "type": "GlomSegmentation.DigitAb_DA.imas.models.decoder.dec_deeplabv3_plus",
             "kwargs": {
                 "rep_head": False,
                 "inner_planes": 256,
@@ -194,11 +189,12 @@ def make_config(args, base_dir, data_list):
     return yaml_config_path
 
 def main(args):
-    print(sys.executable)
     print_args(args)
 
     ## Set up working directory
     base_dir = None
+    # folder_id = args.input_image_dir.split('/')[-2] if "input_image_dir" in args else None
+
     if os.path.exists("/mnt/girder_worker"):
         entries = [e for e in os.listdir('/mnt/girder_worker') if not e.startswith('.')]
         if entries:
@@ -208,6 +204,7 @@ def main(args):
         # Prefer TMPDIR/TEMP when available; otherwise create a temp dir
         base_dir = os.getenv("TMPDIR") or os.getenv("TEMP") or tempfile.mkdtemp(prefix="glomseg_")
         print(f"Using temp working directory: {base_dir}")
+        
     os.makedirs(base_dir, exist_ok=True)
 
     ## Set up Girder client
@@ -220,6 +217,13 @@ def main(args):
     print(f"Downloading input image: {image}")
     download_image(gc, args.input_image, base_dir)
 
+    # ## Download input image folder
+    # for item in gc.listFolder(folder_id):
+    #     ext = os.path.splitext(item['name'])[1]
+    #     if ext.lower() in ['.svs', '.tif', '.tiff', '.czi', '.scn']:
+    #         print(f"Downloading image file from folder: {item['name']}")
+    #         download_image_from_item(gc, item, base_dir)
+
     ## Create data list
     data_list_path = os.path.join(base_dir, "pred.txt")
     data_list = get_file_list(base_dir, data_list_path)
@@ -227,14 +231,14 @@ def main(args):
     ## Set up config
     cfg_path = make_config(args, base_dir, data_list)
 
-    sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')))
-    from GlomSegmentation.DigitAb_DA.predict_semi import main as predict_main
+    sys.path.append("..")
+    from GlomSegmentation.DigitAb_DA.predict_semi import predict
     from GlomSegmentation.DigitAb_DA.imas.dataset.xml_output import read_xml, convert_xml_json
 
     setattr(args, 'config', cfg_path)
     setattr(args, 'seed', 0)
     
-    predict_main(args)
+    predict(args)
 
     ## Process prediction XMLs and upload as annotations
     prediction_xmls = glob.glob(os.path.join(base_dir, "*.xml"))

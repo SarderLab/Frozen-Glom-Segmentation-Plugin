@@ -259,8 +259,8 @@ def build_wsi_loader(split, all_cfg, seed=0):
     cfg.update(cfg.get(split, {}))
 
     # set up workers and batchsize
-    workers = cfg.get("workers", 2)
-    batch_size = cfg.get("batch_size", 1)
+    workers = cfg.get("workers", 0)
+    batch_size = cfg.get("batch_size", 2)
     n_sup = cfg["val"]["n_steps"]
 
     region_size = cfg["region_size"]
@@ -295,9 +295,8 @@ def build_wsi_pred_loader(split,all_cfg,seed=0):
     cfg.update(cfg.get(split, {}))
 
     # set up workers and batchsize
-    workers = cfg.get("workers", 2)
+    workers = cfg.get("workers", 0)
     batch_size = cfg.get("batch_size", 2)
-    batch_size = 8
 
     mean, std = cfg["mean"], cfg["std"]
 
@@ -339,7 +338,7 @@ def build_wsi_semi_loader(split, all_cfg, epoch,seed=0):
     cfg.update(cfg.get(split, {}))
 
     # set up workers and batchsize
-    workers = cfg.get("workers", 2)
+    workers = cfg.get("workers", 0)
     batch_size = cfg.get("batch_size", 2)
 
 

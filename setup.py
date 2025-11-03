@@ -33,7 +33,9 @@ setup(
     # Keep heavy GPU stack (torch/vision/audio) in Dockerfile for CUDA pinning.
     install_requires=[
         "numpy>=2.0,<3.0",
+        "pandas>=2.3,<3.0",
         "scipy>=1.13,<2.0",
+        "matplotlib>=3.10.1",
         "Pillow>=11.0.0,<12",
         "opencv-python>=4.7",
         "scikit-image>=0.24",
@@ -41,6 +43,8 @@ setup(
         "tifffile>=2025.3.30,<2025.5.21",
         "zarr>=2.18.7,<3.0",
         "tqdm>=4.66",
+        "tensorboard>=2.18.0,<2.20.0",
+        "czifile>=2019.7.2",
         "girder-slicer-cli-web",
         "girder-client",
         "ctk-cli",

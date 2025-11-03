@@ -3,8 +3,6 @@ import torch.nn as nn
 
 from .base import get_syncbn
 
-import os, sys
-
 __all__ = [
     "ResNet",
     "resnet18",

@@ -506,7 +506,6 @@ def time_str(fmt=None):
 
 def setup_default_logging(name, save_path, level=logging.INFO,
                           format="[%(asctime)s][%(levelname)s] - %(message)s"):
-
     tmp_timestr = time_str()
     logger = logging.getLogger(name)
     logging.basicConfig(
@@ -535,7 +534,6 @@ def init_log(name, level=logging.INFO):
         logger.addFilter(lambda record: rank == 0)
     else:
         rank = 0
-    # format_str = "[%(asctime)s][%(levelname)8s] %(message)s"
     format_str = "[%(asctime)s][%(levelname)s] %(message)s"
     formatter = logging.Formatter(format_str)
     ch.setFormatter(formatter)

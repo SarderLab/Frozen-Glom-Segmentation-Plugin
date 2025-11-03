@@ -1,7 +1,11 @@
 import torch
 import torch.nn as nn
 import torch.nn.utils.spectral_norm as spectral_norm
-from .base import get_syncbn
+
+try:
+	from base import get_syncbn
+except ImportError:
+	from .base import get_syncbn
 
 class FCDiscriminator(nn.Module):
 	#BATCH NORMALIZATION??? after convolutional but before activation layers

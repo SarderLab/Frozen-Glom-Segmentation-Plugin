@@ -4,7 +4,10 @@ import torch
 import torch.nn as nn
 from torch.nn import functional as F
 
-from .decoder import Aux_Module
+try:
+    from decoder import Aux_Module
+except ImportError:
+    from .decoder import Aux_Module
 
 
 class ModelBuilder(nn.Module):
@@ -48,12 +51,12 @@ class ModelBuilder(nn.Module):
         return decoder
 
     def _build_GCN(self,kwargs):
-        module = importlib.import_module('imas.models.GCN')
+        module = importlib.import_module('GlomSegmentation.DigitAb_DA.imas.models.GCN')
         cls = getattr(module, 'SimpleGCN')
         return cls(**kwargs)
 
     def _build_GRL(self,lambda_):
-        module = importlib.import_module('imas.models.gradientReversal')
+        module = importlib.import_module('GlomSegmentation.DigitAb_DA.imas.models.gradientReversal')
         cls = getattr(module,'GradientReversalLayer')
         return cls(lambda_)
 

@@ -16,7 +16,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV PYTHONUNBUFFERED=1
 ENV PIP_NO_CACHE_DIR=1
 ENV PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
-ENV PIP_ONLY_BINARY=:all:
+ENV PIP_DEFAULT_TIMEOUT=180 PIP_RETRIES=10
 
 # Remove bad/stale CUDA repo (defensive)
 RUN test ! -f /etc/apt/sources.list.d/cuda.list || rm /etc/apt/sources.list.d/cuda.list
@@ -73,25 +73,6 @@ ENV app_path=/opt/GlomSegmentation
 RUN mkdir -p $app_path
 WORKDIR $app_path
 COPY . $app_path/
-
-# Robust, offline-style install of torch 2.9.0 (cu126)
-ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cu126
-ENV PIP_DEFAULT_TIMEOUT=180 PIP_RETRIES=10
-
-# # 1) Download wheels separately (retriable + resumable with cache mounts, if BuildKit is on)
-# RUN --mount=type=cache,target=/root/.cache/pip \
-#     mkdir -p /wheels && \
-#     pip download \
-#       --extra-index-url ${TORCH_INDEX_URL} \
-#       --only-binary=:all: --prefer-binary \
-#       --progress-bar off \
-#       torch==2.9.0 torchvision==0.24.0 torchaudio==2.9.0 \
-#       -d /wheels && \
-#     ls -lh /wheels
-
-# # 2) Install from local wheels (no network)
-# RUN pip install --no-index --find-links=/wheels torch==2.9.0 torchvision==0.24.0 torchaudio==2.9.0 && \
-#     rm -rf /wheels
 
 # Install the rest from setup.py (your package deps)
 RUN pip install --no-cache-dir --upgrade pip "setuptools<81" wheel setuptools-scm && \

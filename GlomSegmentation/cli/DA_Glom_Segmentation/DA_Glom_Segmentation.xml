@@ -18,6 +18,13 @@
       <channel>input</channel>
       <index>0</index>
     </image>
+    <!-- <dir>
+      <name>input_image_dir</name>
+      <label>Input Image Directory</label>
+      <description>Directory containing input whole slide image files</description>
+      <channel>input</channel>
+      <index>0</index>
+    </dir> -->
     <file>
       <name>model_file</name>
       <label>Model File</label>

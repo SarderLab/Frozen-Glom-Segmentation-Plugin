@@ -1,6 +1,6 @@
-import argparse
 import yaml
-import os
+import os, sys
+sys.path.append("..")
 import os.path as osp
 import pprint
 
@@ -10,16 +10,16 @@ import tiffslide as openslide
 import torch
 import torch.nn.functional as F
 from torch.utils.tensorboard import SummaryWriter
-from imas.models.discriminator import FCDiscriminator,OutspaceDiscriminator
-from imas.dataset.xml_output import xml_suey
-from imas.dataset.builder import get_loader_pred
-from imas.models.model_helper import ModelBuilder
-from imas.utils.utils import load_state, set_random_seed, setup_default_logging
-from imas.utils.cleanSegmentation import cleanPostProc
+
+from DigitAb_DA.imas.models.discriminator import FCDiscriminator,OutspaceDiscriminator
+from DigitAb_DA.imas.dataset.xml_output import xml_suey
+from DigitAb_DA.imas.dataset.builder import get_loader_pred
+from DigitAb_DA.imas.models.model_helper import ModelBuilder
+from DigitAb_DA.imas.utils.utils import load_state, set_random_seed, setup_default_logging
+from DigitAb_DA.imas.utils.cleanSegmentation import cleanPostProc
 
 import warnings
 warnings.filterwarnings('ignore')
-
 
 def coordinate_pairs(v1,v2):
     for i in v1:
@@ -103,7 +103,7 @@ def main(args):
     ######################################
     if cfg["saver"].get("auto_resume", False):
         lastest_model = cfg['net'].get('model_file', osp.join(cfg["exp_path"], "checkpoints", "ckpt-best.pth"))
-        if not os.path.exists(lastest_model):
+        if not osp.exists(lastest_model):
             logger.info("No checkpoint found in '{}'".format(lastest_model))
         else:
             logger.info(f"Load model from: '{lastest_model}'")
@@ -132,7 +132,7 @@ def main(args):
         temp_open.write(lines)
         lines = lines.rstrip('\n')
         
-        xml_write = os.path.join(lines.rsplit(".",1)[0]+'.xml')
+        xml_write = osp.join(lines.rsplit(".",1)[0]+'.xml')
 
         wsi = openslide.OpenSlide(lines)
         dim_y,dim_x = wsi.dimensions
@@ -264,6 +264,7 @@ def main(args):
         pred_idx+=1
         continue
 
+# Importable Function
 def predict(args):
     main(args)
 
