@@ -88,13 +88,13 @@ def make_config(args, base_dir, data_list):
         }
     }
 
-    cfg["dataset"]["workers"] = 0
-    cfg["dataset"]["batch_size"] = 2
+    cfg["dataset"]["workers"] = args.num_workers
+    cfg["dataset"]["batch_size"] = args.batch_size
     cfg["dataset"]["mean"] = [0.485, 0.456, 0.406]
     cfg["dataset"]["std"] = [0.229, 0.224, 0.225]
     cfg["dataset"]["ignore_label"] = 255
-    cfg["dataset"]["region_size"] = 769
-    cfg["dataset"]["step_size"] = 512
+    cfg["dataset"]["region_size"] = args.region_size
+    cfg["dataset"]["step_size"] = args.step_size
 
     cfg['trainer'] = {
         "epochs": 400,
@@ -202,7 +202,7 @@ def main(args):
             print(f"Using /mnt/girder_worker as working directory: {base_dir}")
     if not base_dir:
         # Prefer TMPDIR/TEMP when available; otherwise create a temp dir
-        base_dir = os.getenv("TMPDIR") or os.getenv("TEMP") or tempfile.mkdtemp(prefix="glomseg_")
+        base_dir = os.getenv("TMPDIR")
         print(f"Using temp working directory: {base_dir}")
         
     os.makedirs(base_dir, exist_ok=True)

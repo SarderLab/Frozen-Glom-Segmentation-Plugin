@@ -84,6 +84,8 @@ RUN pip install --no-cache-dir --upgrade pip "setuptools<81" wheel setuptools-sc
 
 # Slicer CLI discovery smoke tests
 WORKDIR $app_path/GlomSegmentation/cli
+LABEL entry_path="${app_path}/GlomSegmentation/cli"
+
 RUN python -m slicer_cli_web.cli_list_entrypoint --list_cli && \
     python -m slicer_cli_web.cli_list_entrypoint DA_Glom_Segmentation --help
 
