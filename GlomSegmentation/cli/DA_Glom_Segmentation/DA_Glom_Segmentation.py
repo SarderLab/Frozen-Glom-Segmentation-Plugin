@@ -153,7 +153,7 @@ def make_config(args, base_dir, data_list):
 
     cfg["net"] = {
         "model_file": args.model_file,
-        "num_classes": 2,
+        "num_classes": args.num_classes,
         "sync_bn": False,
         "ema_decay": 0.996,
         "lambda": 1.15,

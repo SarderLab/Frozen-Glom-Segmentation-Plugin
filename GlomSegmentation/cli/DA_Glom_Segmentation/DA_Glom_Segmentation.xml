@@ -18,13 +18,6 @@
       <channel>input</channel>
       <index>0</index>
     </image>
-    <!-- <dir>
-      <name>input_image_dir</name>
-      <label>Input Image Directory</label>
-      <description>Directory containing input whole slide image files</description>
-      <channel>input</channel>
-      <index>0</index>
-    </dir> -->
     <file>
       <name>model_file</name>
       <label>Model File</label>
@@ -36,40 +29,47 @@
   <parameters advanced="true">
     <label>Prediction Parameters</label>
     <description>Parameters for controlling prediction behavior.</description>
+    <integer>
+      <name>num_classes</name>
+      <label>Number of Classes</label>
+      <description>Number of classes for segmentation</description>
+      <default>2</default>
+      <index>2</index>
+    </integer>
     <double>
       <name>threshold</name>
       <label>Confidence Threshold</label>
       <description>Confidence threshold for prediction mask</description>
       <default>0.6</default>
-      <index>2</index>
+      <index>3</index>
     </double>
     <integer>
       <name>batch_size</name>
       <label>Batch Size</label>
       <description>Batch size for prediction</description>
       <default>2</default>
-      <index>3</index>
+      <index>4</index>
     </integer>
     <integer>
       <name>region_size</name>
       <label>Region Size</label>
       <description>Size of the regions to be extracted from the whole slide image for prediction</description>
       <default>769</default>
-      <index>4</index>
+      <index>5</index>
     </integer>
     <integer>
       <name>step_size</name>
       <label>Step Size</label>
       <description>Step size for moving the region extraction window</description>
       <default>512</default>
-      <index>5</index>
+      <index>6</index>
     </integer>
     <integer>
       <name>num_workers</name>
       <label>Number of Workers</label>
       <description>Number of worker threads for data loading</description>
       <default>0</default>
-      <index>6</index>
+      <index>7</index>
     </integer>
   </parameters>
   <parameters advanced="true">
