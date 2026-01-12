@@ -258,7 +258,7 @@ def main(args):
 
         wsiMask = cleanPostProc(wsiMask)
         
-        xml_suey(wsiMask=wsiMask, dirs=xml_write, classNum=num_classes, downsample=1,glob_offset=[0,0])
+        xml_suey(wsiMask=wsiMask, dirs=xml_write, classNum=num_classes, downsample=cfg["xml"].get("downsample", 1), glob_offset=cfg["xml"].get("glob_offset", [0,0]), xml_color=cfg["xml"]["xml_color"])
         logger.info("Saving: {}".format(xml_write))
 
         pred_idx+=1

@@ -48,7 +48,7 @@ def make_config(args, base_dir, data_list):
     cfg.setdefault("predictions", {})
     cfg.setdefault("net", {})
 
-    # Populate config from runtime args / discovered paths
+    # Dataset Configurations
     cfg["dataset"]["type"] = "wsi_semi"
     cfg["dataset"]["train"] = {
         "data_list": data_list,
@@ -96,6 +96,7 @@ def make_config(args, base_dir, data_list):
     cfg["dataset"]["region_size"] = args.region_size
     cfg["dataset"]["step_size"] = args.step_size
 
+    # Trainer Configurations
     cfg['trainer'] = {
         "epochs": 400,
         "n_steps": 50,
@@ -126,12 +127,14 @@ def make_config(args, base_dir, data_list):
         }
     }
 
+    # Saver Configurations
     cfg["saver"] = {
         "pretrain": '',
         "use_tb": False,
         "auto_resume": True
     }
 
+    # Criterion Configurations
     cfg["criterion"] = {
         "type": "ohem",
         "kwargs": {
@@ -141,8 +144,10 @@ def make_config(args, base_dir, data_list):
         }
     }
 
+    # Adversarial Configurations
     cfg["adversarial"]["type"] = True
 
+    # Predictions Configurations
     cfg["predictions"] = {
         "n_calls": 2,
         "thorough": False,
@@ -151,6 +156,7 @@ def make_config(args, base_dir, data_list):
         "rm_background": True,
     }
 
+    # Network Configurations
     cfg["net"] = {
         "model_file": args.model_file,
         "num_classes": args.num_classes,
@@ -182,6 +188,11 @@ def make_config(args, base_dir, data_list):
         }
     }
 
+    cfg["xml"] = {
+        "downsample": 1,
+        "glob_offset": [0, 0],
+        "xml_color": [16711680, 16740608, 16769792, 5635840, 65422, 50943, 22015, 1835263, 9240831, 16711935]
+    }
     yaml_config_path = os.path.join(base_dir, "config_semi_wsi_DA.yaml")
     with open(yaml_config_path, "w") as yaml_file:
         yaml.dump(cfg, yaml_file, default_flow_style=False)

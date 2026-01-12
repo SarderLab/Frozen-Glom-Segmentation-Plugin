@@ -1,14 +1,14 @@
 import cv2
 import numpy as np
 import lxml.etree as ET
-xml_color = [65280, 16776960,65535, 255, 16711680, 33023]
+DEFAULT_XML_COLOR = [16711680, 16740608, 16769792, 5635840, 65422, 50943, 22015, 1835263, 9240831, 16711935]
 
-def xml_suey(wsiMask, dirs, classNum, downsample,glob_offset):
+def xml_suey(wsiMask, dirs, classNum, downsample, glob_offset, xml_color = DEFAULT_XML_COLOR):
     # make xml
     Annotations = xml_create()
     # add annotation
     for i in range(classNum)[1:]: # exclude background class
-        Annotations = xml_add_annotation(Annotations=Annotations, annotationID=i)
+        Annotations = xml_add_annotation(Annotations=Annotations, xml_color=xml_color, annotationID=i)
 
 
     for value in np.unique(wsiMask)[1:]:
@@ -50,7 +50,7 @@ def xml_create(): # create new xml tree
     Annotations = ET.Element('Annotations')
     return Annotations
 
-def xml_add_annotation(Annotations, annotationID=None): # add new annotation
+def xml_add_annotation(Annotations, xml_color=DEFAULT_XML_COLOR, annotationID=None): # add new annotation
     # add new Annotation to Annotations
     # defualts to new annotationID
     if annotationID == None: # not specified
