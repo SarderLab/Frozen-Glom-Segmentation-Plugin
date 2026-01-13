@@ -1,0 +1,48 @@
+import logging
+
+try:
+    from wsi_dataset import build_wsi_semi_loader,build_wsi_loader,build_wsi_pred_loader
+    from inpainting_dataset import build_ip_semi_loader, build_ip_loader
+except ImportError:
+    from .wsi_dataset import build_wsi_semi_loader,build_wsi_loader,build_wsi_pred_loader
+    from .inpainting_dataset import build_ip_semi_loader, build_ip_loader
+
+logger = logging.getLogger("global")
+
+def get_loader_pred(cfg,seed=0):
+    cfg_dataset = cfg["dataset"]
+
+    if cfg_dataset["type"] == "wsi_semi":
+
+        pred_loader = build_wsi_pred_loader("pred",cfg)
+        logger.info("Get loader Done...")
+        return pred_loader
+    else:
+        raise NotImplementedError(
+            "dataset type {} is not supported".format(cfg_dataset)
+        )
+
+
+
+def get_loader(cfg, epoch,seed=0):
+    cfg_dataset = cfg["dataset"]
+
+    if cfg_dataset["type"] == "wsi_semi":
+        train_loader_sup, train_loader_unsup = build_wsi_semi_loader(
+            "train",cfg,epoch,seed=seed
+        )
+        val_loader = build_wsi_loader("val", cfg)
+        # pred_loader = build_wsi_pred_loader("pred",cfg)
+        logger.info("Get loader Done...")
+        return train_loader_sup,train_loader_unsup,val_loader#,pred_loader
+    elif cfg_dataset["type"] == "wsi_inpainting":
+        train_loader_sup, train_loader_unsup = build_ip_semi_loader(
+            "train",cfg,epoch,seed=seed
+        )
+        val_loader = build_ip_loader("val",cfg)
+        logger.info("Get loader Done...")
+        return train_loader_sup,train_loader_unsup,val_loader
+    else:
+        raise NotImplementedError(
+            "dataset type {} is not supported".format(cfg_dataset)
+        )
