@@ -23,13 +23,10 @@ setup(
     author_email='anish.tatke@ufl.edu',
     url='https://github.com/SarderLab/DigitAb_DA',
     license='Apache Software License 2.0',
-
     packages=find_packages(exclude=['tests', '*_test']),
-    package_dir={'GlomSegmentation': 'GlomSegmentation'},
+    package_dir={'FrozenGlomSegmentation': 'FrozenGlomSegmentation'},
     include_package_data=True,
-
     python_requires=">=3.12,<3.13",
-
     # Keep heavy GPU stack (torch/vision/audio) in Dockerfile for CUDA pinning.
     install_requires=[
         "numpy>=2.0,<3.0",

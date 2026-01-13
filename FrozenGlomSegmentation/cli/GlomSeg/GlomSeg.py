@@ -168,7 +168,7 @@ def make_config(args, base_dir, data_list):
             "loss_weight": 0.4
         },
         "encoder": {
-            "type": "GlomSegmentation.DigitAb_DA.imas.models.resnet.resnet50",
+            "type": "FrozenGlomSegmentation.DigitAb_DA.imas.models.resnet.resnet50",
             "kwargs": {
                 "multi_grid": True,
                 "zero_init_residual": True,
@@ -178,7 +178,7 @@ def make_config(args, base_dir, data_list):
             }
         },
         "decoder": {
-            "type": "GlomSegmentation.DigitAb_DA.imas.models.decoder.dec_deeplabv3_plus",
+            "type": "FrozenGlomSegmentation.DigitAb_DA.imas.models.decoder.dec_deeplabv3_plus",
             "kwargs": {
                 "rep_head": False,
                 "inner_planes": 256,
@@ -193,6 +193,7 @@ def make_config(args, base_dir, data_list):
         "glob_offset": [0, 0],
         "xml_color": [16711680, 16740608, 16769792, 5635840, 65422, 50943, 22015, 1835263, 9240831, 16711935]
     }
+    
     yaml_config_path = os.path.join(base_dir, "config_semi_wsi_DA.yaml")
     with open(yaml_config_path, "w") as yaml_file:
         yaml.dump(cfg, yaml_file, default_flow_style=False)
@@ -227,13 +228,6 @@ def main(args):
     image, ext = os.path.splitext(item_info['name'])
     print(f"Downloading input image: {image}")
     download_image(gc, args.input_image, base_dir)
-
-    # ## Download input image folder
-    # for item in gc.listFolder(folder_id):
-    #     ext = os.path.splitext(item['name'])[1]
-    #     if ext.lower() in ['.svs', '.tif', '.tiff', '.czi', '.scn']:
-    #         print(f"Downloading image file from folder: {item['name']}")
-    #         download_image_from_item(gc, item, base_dir)
 
     ## Create data list
     data_list_path = os.path.join(base_dir, "pred.txt")
