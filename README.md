@@ -34,13 +34,13 @@ Then go onto DSA and import plugin by specifying the `image_name:tag`
 
 Running Locally with GPU as SLURM Job
 ```bash
-cd GlomSegmentation/DigitAb_DA
+cd FrozenGlomSegmentation/DigitAb_DA
 sbatch s_run.sh
 ```
 
 ## Usage
 Configuration:
-- GlomSegmentation/DigitAb_DA/exps/*.yaml define dataset paths, augmentation, model, optimizer, scheduler, and domain adaptation hyperparameters. Specify the path to this `yaml` in the SLURM script
+- FrozenGlomSegmentation/DigitAb_DA/exps/*.yaml define dataset paths, augmentation, model, optimizer, scheduler, and domain adaptation hyperparameters. Specify the path to this `yaml` in the SLURM script
 - Use reproducible seeds and explicit device selection (CPU/GPU) in configs.
 
 ## Dataset
