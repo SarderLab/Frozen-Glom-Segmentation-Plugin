@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <executable>
   <category>HistomicsTK</category>
-  <title>Domain Adaptive Glom Segmentation</title>
-  <description>For Segmenting Gloms</description>
+  <title>Frozen Glom Segmentation</title>
+  <description>Performs Semi-Supervised Domain Adaptation framework for segmentation of glomeruli in frozen tissue sections</description>
   <version>0.1.0</version>
   <documentation-url>https://digitalslidearchive.github.io/HistomicsTK/</documentation-url>
   <license>Apache 2.0</license>
