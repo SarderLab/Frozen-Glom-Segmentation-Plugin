@@ -14,63 +14,17 @@
     <image reference="_girder_id_">
       <name>input_image</name>
       <label>Input Image</label>
-      <description>Input whole slide image file</description>
+      <description>The whole slide image(s) (WSI) for which segmentation will be done</description>
       <channel>input</channel>
       <index>0</index>
     </image>
     <file>
       <name>model_file</name>
-      <label>Model File</label>
-      <description>File containing the trained model weights and state</description>
+      <label>Segmentation Model File</label>
+      <description>Frozen Glom Segmentation Model</description>
       <channel>input</channel>
       <index>1</index>
     </file>
-  </parameters>
-  <parameters advanced="true">
-    <label>Prediction Parameters</label>
-    <description>Parameters for controlling prediction behavior.</description>
-    <integer>
-      <name>num_classes</name>
-      <label>Number of Classes</label>
-      <description>Number of classes for segmentation</description>
-      <default>2</default>
-      <index>2</index>
-    </integer>
-    <double>
-      <name>threshold</name>
-      <label>Confidence Threshold</label>
-      <description>Confidence threshold for prediction mask</description>
-      <default>0.6</default>
-      <index>3</index>
-    </double>
-    <integer>
-      <name>batch_size</name>
-      <label>Batch Size</label>
-      <description>Batch size for prediction</description>
-      <default>2</default>
-      <index>4</index>
-    </integer>
-    <integer>
-      <name>region_size</name>
-      <label>Region Size</label>
-      <description>Size of the regions to be extracted from the whole slide image for prediction</description>
-      <default>769</default>
-      <index>5</index>
-    </integer>
-    <integer>
-      <name>step_size</name>
-      <label>Step Size</label>
-      <description>Step size for moving the region extraction window</description>
-      <default>512</default>
-      <index>6</index>
-    </integer>
-    <integer>
-      <name>num_workers</name>
-      <label>Number of Workers</label>
-      <description>Number of worker threads for data loading</description>
-      <default>0</default>
-      <index>7</index>
-    </integer>
   </parameters>
   <parameters advanced="true">
     <label>Girder API URL and Key</label>

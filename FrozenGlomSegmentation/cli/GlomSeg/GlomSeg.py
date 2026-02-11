@@ -1,8 +1,60 @@
 import os, sys, glob, yaml, json, tempfile
+import girder_client
 from girder_client import GirderClient
 from ctk_cli import CLIArgumentParser
 
 NAMES = ['gloms']
+TITLE = 'Frozen Glom Segmentation on FUSION_FGS_Frozen_v1.pth'
+
+def get_user_id(gc):
+    try:
+        user = gc.get("/user/me")
+        if not user:
+            token_info = gc.get("/token/current")
+            if token_info and "userId" in token_info:
+                return token_info["userId"]
+            else:
+                print("Unable to retrieve user ID from token.")
+                return None
+        return user["_id"]
+    except girder_client.HttpError as e:
+        print(f"Authentication failed: {e}")
+        return None
+
+def get_user_info(gc, id):
+    try:
+        user = gc.get(f'/user/{id}')
+        return user
+    except girder_client.HttpError as e:
+        print(f"Failed to retrieve user info: {e}")
+        return None
+
+def get_user_running_jobs(gc, user_id):
+    try:
+        jobs = gc.get("job", parameters={
+            "userId": user_id,
+            "handlers": '["celery_handler"]',
+            "statuses": '[2]'
+        })
+        assert len(jobs) > 0, "No running jobs found for user."
+        return jobs
+    except girder_client.HttpError as e:
+        print(f"Failed to retrieve running jobs: {e}")
+        return []
+
+def get_job(gc, title):
+    user_id = get_user_id(gc)
+    if not user_id:
+        print("No user ID found. Cannot retrieve jobs.")
+        return None, None
+    user = get_user_info(gc, user_id)
+
+    running_jobs = get_user_running_jobs(gc, user_id)
+    for job in running_jobs:
+        if job["title"] == title:
+            return job, user['login']
+    print(f"No running jobs found with title '{title}'.")
+    return None, user['login']
 
 def print_args(args):
     for arg in vars(args):
@@ -88,13 +140,13 @@ def make_config(args, base_dir, data_list):
         }
     }
 
-    cfg["dataset"]["workers"] = args.num_workers
-    cfg["dataset"]["batch_size"] = args.batch_size
+    cfg["dataset"]["workers"] = getattr(args, 'num_workers', 0)
+    cfg["dataset"]["batch_size"] = getattr(args, 'batch_size', 2)
     cfg["dataset"]["mean"] = [0.485, 0.456, 0.406]
     cfg["dataset"]["std"] = [0.229, 0.224, 0.225]
     cfg["dataset"]["ignore_label"] = 255
-    cfg["dataset"]["region_size"] = args.region_size
-    cfg["dataset"]["step_size"] = args.step_size
+    cfg["dataset"]["region_size"] = getattr(args, 'region_size', 769)
+    cfg["dataset"]["step_size"] = getattr(args, 'step_size', 512)
 
     # Trainer Configurations
     cfg['trainer'] = {
@@ -152,14 +204,14 @@ def make_config(args, base_dir, data_list):
         "n_calls": 2,
         "thorough": False,
         "high_confidence": True,
-        "confidence_threshold": args.threshold,
+        "confidence_threshold": getattr(args, 'threshold', 0.6),
         "rm_background": True,
     }
 
     # Network Configurations
     cfg["net"] = {
         "model_file": args.model_file,
-        "num_classes": args.num_classes,
+        "num_classes": getattr(args, 'num_classes', 2),
         "sync_bn": False,
         "ema_decay": 0.996,
         "lambda": 1.15,
@@ -222,6 +274,13 @@ def main(args):
     ## Set up Girder client
     gc = get_girder_client(args)
 
+    ## Get job info
+    job, user_login = get_job(gc, TITLE)
+    job_id = None
+    if job:
+        job_id = job['_id']
+        print(f"Using job ID: {job_id} for user: {user_login}")
+
     ## Download input image
     file_info = gc.getFile(args.input_image)
     item_info = gc.getItem(file_info['itemId'])
@@ -254,6 +313,11 @@ def main(args):
             root = read_xml(xml_file)
             annots = convert_xml_json(root, NAMES)
             for annot in annots:
+                annot['attributes'] = {
+                    "job_id": job_id,
+                    "plugin": TITLE,
+                    "user": user_login if user_login else "system"
+                }
                 _ = gc.post(path='/annotation', data=json.dumps(annot), parameters={
                     'itemId': item_info['_id'],
                     'name': annot['name'],
