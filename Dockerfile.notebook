@@ -1,0 +1,72 @@
+# Dockerfile.notebook
+#
+# Local / notebook variant — platform-agnostic (ARM64 + AMD64).
+# Runs WITHOUT Girder or DSA — all inputs/outputs are plain filesystem paths.
+# Uses CPU/MPS; no CUDA required.
+#
+# Build:
+#   docker build -f Dockerfile.notebook -t glomseg-notebook .
+#
+# Run batch prediction:
+#   docker run \
+#     -v /your/slides:/workspace/slides \
+#     -v /your/model:/workspace/model \
+#     -v /your/output:/workspace/output \
+#     glomseg-notebook python /opt/GlomSegmentation/GlomSegLocal.py \
+#       --input_image /workspace/slides/slide.tif \
+#       --model_file  /workspace/model/checkpoint.pth \
+#       --output_dir  /workspace/output
+#
+# Run JupyterLab:
+#   docker run -p 8888:8888 \
+#     -v /your/slides:/workspace/slides \
+#     -v /your/model:/workspace/model \
+#     -v /your/output:/workspace/output \
+#     glomseg-notebook
+
+# python:3.12-slim ships multi-arch (arm64 + amd64) — no --platform needed
+FROM python:3.12-slim
+
+LABEL maintainer="Sarder Lab - <anish.tatke@ufl.edu>"
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+ENV PIP_NO_CACHE_DIR=1
+ENV PIP_DEFAULT_TIMEOUT=180 PIP_RETRIES=10
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      build-essential cmake git curl wget \
+      libjpeg-dev zlib1g-dev libpng-dev libopenjp2-7-dev \
+      libtiff6 libtiff-dev libwebp-dev \
+      ffmpeg libsm6 libxext6 libxrender1 libx11-6 \
+      libxml2-dev libxslt1-dev \
+      libssl-dev libffi-dev \
+      libhdf5-dev && \
+    rm -rf /var/lib/apt/lists/*
+
+# PyTorch CPU build — resolves natively on both arm64 and amd64
+RUN pip install --upgrade pip "setuptools<81" wheel && \
+    pip install torch torchvision torchaudio
+
+# Copy project source
+ENV app_path=/opt/GlomSegmentation
+RUN mkdir -p $app_path
+WORKDIR $app_path
+COPY . $app_path/
+
+# Install package code without Girder deps, then non-Girder deps + JupyterLab
+RUN pip install --no-deps . && \
+    pip install -r requirements-local.txt && \
+    rm -rf /root/.cache/pip
+
+RUN mkdir -p /workspace
+WORKDIR /workspace
+
+EXPOSE 8888
+
+CMD ["jupyter", "lab", \
+     "--ip=0.0.0.0", \
+     "--no-browser", \
+     "--allow-root", \
+     "--notebook-dir=/workspace"]
