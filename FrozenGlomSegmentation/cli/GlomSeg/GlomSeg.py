@@ -4,7 +4,7 @@ from girder_client import GirderClient
 from ctk_cli import CLIArgumentParser
 
 NAMES = ['gloms']
-TITLE = 'Frozen Glom Segmentation on FUSION_FGS_Frozen_v1.pth'
+TITLE = 'Frozen Glom Segmentation'
 
 def get_user_id(gc):
     try:
@@ -51,7 +51,7 @@ def get_job(gc, title):
 
     running_jobs = get_user_running_jobs(gc, user_id)
     for job in running_jobs:
-        if job["title"] == title:
+        if job["title"].startswith(title):
             return job, user['login']
     print(f"No running jobs found with title '{title}'.")
     return None, user['login']

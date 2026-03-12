@@ -28,7 +28,7 @@ def _patch_cuda_for_non_gpu():
 
 
 NAMES = ['gloms']
-TITLE = 'Frozen Glom Segmentation on FUSION_FGS_Frozen_v1.pth'
+TITLE = 'Frozen Glom Segmentation'
 
 
 def get_file_list(path, out, exts=['svs', 'tif', 'tiff', 'czi', 'scn']):
