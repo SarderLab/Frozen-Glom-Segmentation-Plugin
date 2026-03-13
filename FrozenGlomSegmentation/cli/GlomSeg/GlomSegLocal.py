@@ -8,6 +8,30 @@ def _log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
+def _patch_tiffslide_openslide_fallback():
+    """For files tiffslide can't read (e.g. non-TIFF WSI formats like NDPI, VSI),
+    transparently fall back to the OpenSlide C library without modifying predict_semi.py."""
+    import tiffslide as _ts
+    _OrigSlide = _ts.TiffSlide
+
+    class _RobustSlide:
+        def __new__(cls, path, *args, **kwargs):
+            try:
+                return _OrigSlide(path, *args, **kwargs)
+            except Exception:
+                try:
+                    import openslide
+                    _log(f"tiffslide could not read {path} — falling back to OpenSlide C library.")
+                    return openslide.OpenSlide(str(path))
+                except ImportError:
+                    raise RuntimeError(
+                        f"tiffslide cannot read {path} and openslide-python is not installed."
+                    )
+
+    _ts.OpenSlide = _RobustSlide
+    _ts.TiffSlide = _RobustSlide
+
+
 def _patch_cuda_for_non_gpu():
     """Redirect .cuda() calls to MPS or CPU when no NVIDIA GPU is available.
     This lets predict_semi.py run unmodified on Mac / CPU-only machines."""
@@ -239,6 +263,7 @@ def main(args):
     if frozen_pkg_path not in sys.path:
         sys.path.insert(0, frozen_pkg_path)
 
+    _patch_tiffslide_openslide_fallback()
     _log("Importing prediction pipeline (this may take a moment)...")
     from FrozenGlomSegmentation.DigitAb_DA.predict_semi import predict
     from FrozenGlomSegmentation.DigitAb_DA.imas.dataset.xml_output import read_xml, convert_xml_json
@@ -265,22 +290,37 @@ def main(args):
             continue
         root = read_xml(xml_file)
         annots = convert_xml_json(root, NAMES)
+        base_name = os.path.splitext(os.path.basename(image_path))[0]
+        # Mirror Girder exactly: one file per annotation group, posted individually
+        # File: <slide_name>_<annot_name>.json  e.g. V10S14-085_XY01_20-0038_gloms.json
         for annot in annots:
             annot['attributes'] = {
                 "job_id": job_id,
                 "plugin": TITLE,
                 "user": "local"
             }
-        base_name = os.path.splitext(os.path.basename(image_path))[0]
-        json_path = os.path.join(output_dir, base_name + ".json")
-        with open(json_path, "w") as f:
-            json.dump(annots, f, indent=2)
-        _log(f"Saved annotation JSON: {json_path}")
+            json_path = os.path.join(output_dir, f"{annot['name']}.json")
+            with open(json_path, "w") as f:
+                json.dump({"annotation": annot}, f, indent=2)
+            _log(f"Saved annotation JSON: {json_path}")
 
-    # Remove intermediate files — only the annotation JSON is needed
+    # Remove all intermediate files — only the _gloms.json annotation files are kept
+    # 1. pred.txt and config YAML in output_dir
     for tmp in [data_list_path, cfg_path]:
         if os.path.exists(tmp):
             os.remove(tmp)
+
+    # 2. XML files written next to each input image by predict_semi.py
+    for image_path in image_paths:
+        xml_file = os.path.splitext(image_path)[0] + '.xml'
+        if os.path.exists(xml_file):
+            os.remove(xml_file)
+
+    # 3. Log directory written to output_dir by the prediction logger
+    log_dir = os.path.join(output_dir, "log")
+    if os.path.isdir(log_dir):
+        import shutil
+        shutil.rmtree(log_dir)
 
     _log("Done.")
 

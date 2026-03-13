@@ -42,7 +42,8 @@ RUN apt-get update && \
       ffmpeg libsm6 libxext6 libxrender1 libx11-6 \
       libxml2-dev libxslt1-dev \
       libssl-dev libffi-dev \
-      libhdf5-dev && \
+      libhdf5-dev \
+      libopenslide-dev openslide-tools && \
     rm -rf /var/lib/apt/lists/*
 
 # PyTorch CPU build — resolves natively on both arm64 and amd64
