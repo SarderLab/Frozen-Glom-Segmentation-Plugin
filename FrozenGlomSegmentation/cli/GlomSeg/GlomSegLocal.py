@@ -294,6 +294,9 @@ def main(args):
         # Mirror Girder exactly: one file per annotation group, posted individually
         # File: <slide_name>_<annot_name>.json  e.g. V10S14-085_XY01_20-0038_gloms.json
         for annot in annots:
+            if not annot.get("elements"):
+                _log(f"No {annot['name']} detected in {os.path.basename(image_path)} — skipping {annot['name']}.json")
+                continue
             annot['attributes'] = {
                 "job_id": job_id,
                 "plugin": TITLE,
