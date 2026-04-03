@@ -313,6 +313,9 @@ def main(args):
             root = read_xml(xml_file)
             annots = convert_xml_json(root, NAMES)
             for annot in annots:
+                if not annot.get("elements"):
+                    print(f"No {annot['name']} detected in {image} — skipping upload.")
+                    continue
                 annot['attributes'] = {
                     "job_id": job_id,
                     "plugin": TITLE,
