@@ -325,7 +325,7 @@ docker build --platform=linux/amd64 -f Dockerfile.notebook -t sarderlab/fusion1.
 
 ### 2. Standalone / Local Mode
 
-* **Step 1:** Run the Multicompartment Segmentation using the notebook mode by following the input steps as shown in the image.
+* **Step 1:** Run the Frozen Glom Segmentation using the notebook mode by following the input steps as shown in the image.
 
 ![Step 1](figures/Notebook_Step_1.png)
 
